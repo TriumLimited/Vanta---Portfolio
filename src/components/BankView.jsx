@@ -449,7 +449,16 @@ export default function BankView({
                   );
                 }
                 return (
-                  <button type="button" onClick={() => onSendToAssessment(selectedIdea)} style={btn(true)}>
+                  <button type="button" data-tip={declined ? "Puts this declined idea back in the assessment queue." : "Adds this idea to the assessment queue so reviewers can score it."}
+                    onClick={async () => {
+                      const ok = await confirmDialog({
+                        title: declined ? "Reopen this idea for assessment?" : "Send this idea to assessment?",
+                        message: `"${selectedIdea.name || "This idea"}" will join the assessment queue for reviewers to score.`,
+                        confirmLabel: declined ? "Reopen" : "Send to assessment",
+                      });
+                      if (!ok) return;
+                      onSendToAssessment(selectedIdea);
+                    }} style={btn(true)}>
                     {declined ? "Reopen for assessment" : "Send to assessment"}
                   </button>
                 );
@@ -458,12 +467,30 @@ export default function BankView({
                 && ["Idea Scout", "Web Scrape"].includes(selectedIdea.submissionType)
                 && !selectedIdea.assessmentResult
                 && ["queued", "awaiting", "not_assessed", undefined, ""].includes(selectedIdea.assessmentStatus) && (
-                <button type="button" onClick={async () => { if (await onSendBackToScouter(selectedIdea)) setSelected(null); }} style={btn(false)}>
+                <button type="button" data-tip="Returns this idea to the Scouter so it can be reviewed there again."
+                  onClick={async () => {
+                    const ok = await confirmDialog({
+                      title: "Send this idea back to Scouter?",
+                      message: `"${selectedIdea.name || "This idea"}" will be removed from the Idea Bank and returned to the Scouter. It can be sent to the Idea Bank again later.`,
+                      confirmLabel: "Send back",
+                    });
+                    if (!ok) return;
+                    if (await onSendBackToScouter(selectedIdea)) setSelected(null);
+                  }} style={btn(false)}>
                   Send back to Scouter
                 </button>
               )}
               {isAdmin && (
-                <button type="button" onClick={() => onSendToPipeline(selectedIdea)} style={btn(false)}>
+                <button type="button" data-tip="Moves this idea into the active Pipeline as a tracked initiative."
+                  onClick={async () => {
+                    const ok = await confirmDialog({
+                      title: "Send this idea to the Pipeline?",
+                      message: `"${selectedIdea.name || "This idea"}" will move into the active Pipeline.`,
+                      confirmLabel: "Send to Pipeline",
+                    });
+                    if (!ok) return;
+                    onSendToPipeline(selectedIdea);
+                  }} style={btn(false)}>
                   Send to Pipeline
                 </button>
               )}

@@ -10,6 +10,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import { guard } from "../../toast.js";
+import { confirmDialog } from "../ui/DialogHost.jsx";
 import ApprovalPanel from "../ApprovalPanel.jsx";
 import { fmtDateTime, shortEmail } from "../StatusChip.jsx";
 import { Button, Icon, ReportStatus, Segmented, Empty, hubCard, th, td } from "./ui.jsx";
@@ -74,8 +75,9 @@ export default function ApprovalCenter({ canEdit = false }) {
                         <td style={{ ...td, textAlign: "right", whiteSpace: "nowrap" }}>
                           {a.awaitingMe ? (
                             <span style={{ display: "inline-flex", gap: 8 }}>
-                              <Button kind="primary" style={{ height: 30 }} onClick={guard("Approve", () => decide({ approvalId: a._id, decision: "approve" }), "Approved")}>Approve</Button>
-                              <Button style={{ height: 30 }} onClick={() => setOpen(a._id)}>Reject…</Button>
+                              <Button kind="primary" style={{ height: 30 }} data-tip="Approve this item and move it to the next step in the approval chain."
+                                onClick={async () => { if (!(await confirmDialog({ title: `Approve "${a.title}"?`, message: "Your approval is recorded and the item moves to the next approver, or is released for sending or scheduling if you are the last. This cannot be undone from here.", confirmLabel: "Approve", tone: "success" }))) return; guard("Approve", () => decide({ approvalId: a._id, decision: "approve" }), "Approved")(); }}>Approve</Button>
+                              <Button style={{ height: 30 }} data-tip="Open the row so you can reject with a required comment." onClick={() => setOpen(a._id)}>Reject…</Button>
                             </span>
                           ) : (
                             <span style={{ fontSize: 12.5, color: "var(--textMuted)" }}>

@@ -302,8 +302,8 @@ function FolderRow({ f, count, canManage, onOpen, onStar, onRename, onDelete }) 
       <td style={{ ...colC, color: "var(--textMuted)" }}>{formatDate(f.updatedAt ?? f.createdAt)}</td>
       <td style={{ ...colC, textAlign: "center", position: "relative" }}>
         <span style={{ display: "inline-flex", gap: 2 }}>
-          <IconBtn name="star" fill={!!f.starred} color={f.starred ? "#f59e0b" : "var(--textMuted)"} title="Star" onClick={onStar} disabled={!canManage} />
-          {canManage && <IconBtn name="more_vert" color="var(--textMuted)" title="More" onClick={() => setMenu((v) => !v)} />}
+          <IconBtn name="star" fill={!!f.starred} color={f.starred ? "#f59e0b" : "var(--textMuted)"} title="Star: pin this to the top and Starred view" onClick={onStar} disabled={!canManage} />
+          {canManage && <IconBtn name="more_vert" color="var(--textMuted)" title="Rename or delete" onClick={() => setMenu((v) => !v)} />}
         </span>
         {menu && (
           <div onMouseLeave={() => setMenu(false)} style={{ position: "absolute", right: 8, top: 36, zIndex: 20, ...cardMenu }}>
@@ -335,7 +335,7 @@ function ItemRow({ it, canManage, showPath, onStar }) {
       <td style={{ ...colC, color: "var(--textMuted)" }}>{formatDate(it.updatedAt ?? it.createdAt)}</td>
       <td style={{ ...colC, textAlign: "center" }}>
         <span style={{ display: "inline-flex", gap: 2 }}>
-          <IconBtn name="star" fill={!!it.starred} color={it.starred ? "#f59e0b" : "var(--textMuted)"} title="Star" onClick={onStar} disabled={!canManage} />
+          <IconBtn name="star" fill={!!it.starred} color={it.starred ? "#f59e0b" : "var(--textMuted)"} title="Star: pin this to the top and Starred view" onClick={onStar} disabled={!canManage} />
           {href && <a href={href} target="_blank" rel="noopener noreferrer" title="Open" style={{ color: "var(--textMuted)", display: "inline-flex", padding: 4 }}><Icon name="open_in_new" size={18} /></a>}
         </span>
       </td>
@@ -354,7 +354,7 @@ function MenuItem({ icon, label, danger, onClick }) {
 }
 function IconBtn({ name, color, title, onClick, fill, disabled }) {
   return (
-    <button type="button" title={title} disabled={disabled} onClick={onClick}
+    <button type="button" data-tip={title} disabled={disabled} onClick={onClick}
       style={{ background: "none", border: "none", cursor: disabled ? "default" : "pointer", color, padding: 4, display: "inline-flex", opacity: disabled ? 0.4 : 1 }}>
       <Icon name={name} size={18} fill={fill} />
     </button>

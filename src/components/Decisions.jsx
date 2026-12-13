@@ -21,6 +21,7 @@ import React, { useState } from "react";
 import { daysDue } from "../utils.js";
 import { card, btn, IS } from "../styles.js";
 import { RecordForm } from "./RecordManager.jsx";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import Pagination, { usePaginatedItems } from "./ui/Pagination.jsx";
 
 // ── COMPONENT ──────────────────────────────────────────────────────────────────
@@ -185,11 +186,19 @@ export default function Decisions({
                     <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
                       {isAdmin && d.status === "Pending" && (
                         <>
-                          <button onClick={() => onUpdateDecision(d.id, "Approved")}
+                          <button data-tip="Marks this decision as approved."
+                                  onClick={async () => {
+                                    const ok = await confirmDialog({ title: "Approve this decision?", message: `"${d.venture}" will be marked Approved. It can be edited later.`, confirmLabel: "Approve", tone: "success" });
+                                    if (ok) onUpdateDecision(d.id, "Approved");
+                                  }}
                                   style={{ ...btn(true), padding: "5px 12px", fontSize: 12 }}>
                             Approve
                           </button>
-                          <button onClick={() => onUpdateDecision(d.id, "Declined")}
+                          <button data-tip="Marks this decision as declined."
+                                  onClick={async () => {
+                                    const ok = await confirmDialog({ title: "Decline this decision?", message: `"${d.venture}" will be marked Declined. It can be edited later.`, confirmLabel: "Decline", tone: "danger" });
+                                    if (ok) onUpdateDecision(d.id, "Declined");
+                                  }}
                                   style={{ ...btn(false, true), padding: "5px 12px", fontSize: 12 }}>
                             Decline
                           </button>
@@ -337,7 +346,11 @@ export default function Decisions({
                   <td style={{ padding: "12px 16px", whiteSpace: "nowrap" }}>
                     <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
                       {isAdmin && a.status !== "Closed" && (
-                        <button onClick={() => onUpdateAction(a.id, "Closed")}
+                        <button data-tip="Marks this action item as done and closes it."
+                                onClick={async () => {
+                                  const ok = await confirmDialog({ title: "Close this action?", message: `"${a.action}" will be marked Closed.`, confirmLabel: "Close action" });
+                                  if (ok) onUpdateAction(a.id, "Closed");
+                                }}
                                 style={{ ...btn(false), padding: "5px 12px", fontSize: 12, opacity: 0.7 }}>
                           Close
                         </button>

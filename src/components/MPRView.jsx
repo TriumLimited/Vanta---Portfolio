@@ -784,11 +784,11 @@ export default function MPRView({ portfolio, decisions, actions, isAdmin, onExit
               <button
                 onClick={() => setShowBuilder((b) => !b)}
                 style={{ ...iconBtn, color: showBuilder ? "var(--accent)" : "var(--textMuted)", background: showBuilder ? "var(--accentBg)" : "transparent" }}
-                title="Customise"
+                data-tip="Choose which fields and sections show in this Single View."
               >
                 <Icon name="tune" size={19} />
               </button>
-              <button onClick={() => { act("print", "Single View report"); window.print(); }} style={iconBtn} title="Print all stages">
+              <button onClick={() => { act("print", "Single View report"); window.print(); }} style={iconBtn} data-tip="Print every stage of this view">
                 <Icon name="print" size={19} />
               </button>
             </div>
@@ -909,7 +909,7 @@ export default function MPRView({ portfolio, decisions, actions, isAdmin, onExit
                 ) : hiddenList.map((p) => (
                   <div key={idOf(p)} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 7 }}>
                     <span style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: "var(--textMuted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(p.fullName || p.name || "Untitled").trim()}</span>
-                    <button onClick={() => restoreIdea(idOf(p))} title="Restore to view" style={{ background: "var(--accentBg)", color: "var(--accent)", border: "none", borderRadius: 6, padding: "3px 9px", fontSize: 10.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>Restore</button>
+                    <button onClick={() => restoreIdea(idOf(p))} data-tip="Show this hidden item in the presentation again" style={{ background: "var(--accentBg)", color: "var(--accent)", border: "none", borderRadius: 6, padding: "3px 9px", fontSize: 10.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>Restore</button>
                   </div>
                 ))}
               </div>
@@ -1214,7 +1214,7 @@ export default function MPRView({ portfolio, decisions, actions, isAdmin, onExit
                             {cfg.fields.rag && <StatusPill rag={idea.rag} />}
                             <button
                               onClick={() => hideIdea(idea)}
-                              title="Hide from this presentation — the portfolio data is untouched"
+                              data-tip="Hide from this presentation — the portfolio data is untouched"
                               style={{ background: "transparent", color: "var(--textMuted)", border: "1px solid var(--inputBorder)", borderRadius: 9, padding: "6px 11px", fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "inline-flex", alignItems: "center", gap: 5 }}
                             >
                               <Icon name="visibility_off" size={15} />

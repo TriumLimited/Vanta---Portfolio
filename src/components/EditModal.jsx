@@ -23,6 +23,7 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { EVO_STAGES, PHASES_BY_STAGE } from "../constants.js";
 import { IS, lbl, btn } from "../styles.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 // ── EDITABLE DROPDOWN OPTIONS ──────────────────────────────────────────────────
 // Default option lists for the dropdowns whose values are editable. Once a
@@ -81,10 +82,10 @@ function EditableSelect({ field, label, value, onChange, options, onSaveOptions,
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <label style={{ ...lbl, marginBottom: 8 }}>{label}</label>
         <span style={{ display: "inline-flex", gap: 2, marginBottom: 8 }}>
-          <button type="button" title={`Add a new ${label.toLowerCase()} option`}
+          <button type="button" data-tip={`Add a new ${label.toLowerCase()} option to the shared list.`}
             onClick={() => setMode(mode === "add" ? null : "add")}
             style={miniBtn(mode === "add")}>＋</button>
-          <button type="button" title={`Edit ${label.toLowerCase()} options`}
+          <button type="button" data-tip={`Rename or remove ${label.toLowerCase()} options in the shared list.`}
             onClick={() => { setEditList(options.slice()); setMode(mode === "manage" ? null : "manage"); }}
             style={miniBtn(mode === "manage")}><span className="material-symbols-outlined" style={{ fontSize: 14, lineHeight: 1 }}>edit</span></button>
         </span>
@@ -129,7 +130,7 @@ function EditableSelect({ field, label, value, onChange, options, onSaveOptions,
                 onChange={(e) => setEditList((l) => l.map((x, j) => (j === i ? e.target.value : x)))}
                 style={{ ...IS, padding: "6px 10px", fontSize: 13 }}
               />
-              <button type="button" title="Remove option"
+              <button type="button" data-tip="Removes this option from the list when you save the options."
                 onClick={() => setEditList((l) => l.filter((_, j) => j !== i))}
                 style={{ ...btn(false, true), padding: "4px 10px", fontSize: 12 }}>✕</button>
             </div>
@@ -141,7 +142,16 @@ function EditableSelect({ field, label, value, onChange, options, onSaveOptions,
             <button type="button" onClick={() => setMode(null)}
               style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12 }}>Cancel</button>
             <button type="button" disabled={busy}
-              onClick={() => persist(editList.map((s) => s.trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i))}
+              data-tip="Saves the edited list for everyone using this dropdown."
+              onClick={async () => {
+                const ok = await confirmDialog({
+                  title: `Save ${label.toLowerCase()} options?`,
+                  message: "The dropdown list changes for everyone. Initiatives already using a removed value keep it.",
+                  confirmLabel: "Save options",
+                });
+                if (!ok) return;
+                persist(editList.map((s) => s.trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i));
+              }}
               style={{ ...btn(true), padding: "5px 14px", fontSize: 12 }}>
               {busy ? "Saving…" : "Save options"}
             </button>

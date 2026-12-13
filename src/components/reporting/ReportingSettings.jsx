@@ -160,7 +160,7 @@ function ReportModelPanel({ canManage }) {
           const active = current?.id === m.id;
           return (
             <button
-              key={m.id} type="button" onClick={() => choose(m.id)} disabled={!canManage || busy}
+              key={m.id} type="button" data-tip="Use this AI model for new report drafts (existing drafts are unchanged)." onClick={() => choose(m.id)} disabled={!canManage || busy}
               style={{
                 textAlign: "left", display: "flex", gap: 12, alignItems: "flex-start", padding: "12px 14px",
                 borderRadius: 10, cursor: canManage ? "pointer" : "default", fontFamily: "inherit",

@@ -53,7 +53,7 @@ export default function LpManagement({ canManage = false }) {
         <span style={{ flex: 1 }} />
         <Chip active={type === "all"} onClick={() => setType("all")} count={list.length}>All</Chip>
         {types.map(([t, n]) => <Chip key={t} active={type === t} onClick={() => setType(t)} count={n}>{t}</Chip>)}
-        <Button kind="primary" icon="add" onClick={() => navigate("/investors")}>Add LP</Button>
+        <Button kind="primary" icon="add" data-tip="Go to Investors to add a new LP, who can then get a report profile." onClick={() => navigate("/investors")}>Add LP</Button>
       </div>
 
       {shown.length === 0 ? (
@@ -91,7 +91,7 @@ export default function LpManagement({ canManage = false }) {
                           ) : "—"}
                         </td>
                         <td style={{ ...td, textAlign: "right" }}>
-                          <Button kind="ghost" icon="tune" onClick={() => setOpen(isOpen ? null : e.investorId)} aria-expanded={isOpen}>
+                          <Button kind="ghost" icon="tune" data-tip="Set how and when this LP receives their monthly report." onClick={() => setOpen(isOpen ? null : e.investorId)} aria-expanded={isOpen}>
                             {p ? "Edit preferences" : "Set up"}
                           </Button>
                         </td>

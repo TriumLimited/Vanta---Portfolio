@@ -7,6 +7,7 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { btn, card, cardSm, IS, lbl, statCard } from "../styles.js";
 import { guard, toastSuccess } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 const STATUS_OPTIONS = ["open", "in_progress", "blocked", "done"];
 const PRIORITY_OPTIONS = ["low", "medium", "high", "critical"];
@@ -62,6 +63,12 @@ export default function ProjectsView({ portfolio, isMobile }) {
   const cycleStatus = async (task) => {
     const idx = STATUS_OPTIONS.indexOf(task.status);
     const next = STATUS_OPTIONS[(idx + 1) % STATUS_OPTIONS.length];
+    const ok = await confirmDialog({
+      title: `Change "${task.title}" to ${next === "in_progress" ? "In Progress" : next}?`,
+      message: `The task moves from ${task.status === "in_progress" ? "In Progress" : task.status} to ${next === "in_progress" ? "In Progress" : next}. You can change it again.`,
+      confirmLabel: "Change status",
+    });
+    if (!ok) return;
     await guard(() => updateTask({ id: task._id, patch: { status: next } }));
   };
 
@@ -178,11 +185,14 @@ export default function ProjectsView({ portfolio, isMobile }) {
                 <button
                   onClick={() => cycleStatus(t)}
                   style={{ ...btn(), background: sc.bg, color: sc.color, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, border: "none", textTransform: "capitalize", cursor: "pointer" }}
-                  title="Click to cycle status"
+                  data-tip="Click to move this task to its next status"
                 >
                   {t.status === "in_progress" ? "In Progress" : t.status}
                 </button>
-                <button onClick={() => guard(() => removeTask({ id: t._id }))} style={{ ...btn(), padding: "4px 6px", fontSize: 14, lineHeight: 1 }} title="Delete">
+                <button onClick={async () => {
+                  const ok = await confirmDialog({ title: `Delete "${t.title}"?`, message: "The task is permanently deleted. This cannot be undone.", confirmLabel: "Delete task", tone: "danger" });
+                  if (ok) guard(() => removeTask({ id: t._id }));
+                }} style={{ ...btn(), padding: "4px 6px", fontSize: 14, lineHeight: 1 }} data-tip="Delete this task">
                   <span className="material-symbols-rounded" style={{ fontSize: 16 }}>delete</span>
                 </button>
               </div>

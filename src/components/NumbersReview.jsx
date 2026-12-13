@@ -17,6 +17,7 @@ import { CORE_METRICS, MIN_OVERRIDE_REASON } from "../../convex/metricsLib";
 import { lagosToday, reportingPeriodFor } from "../../convex/reportingCalendarLib";
 import { btn, card, IS, lbl } from "../styles.js";
 import { guard, toastSuccess } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import StatusChip, { fmtDateTime, shortEmail } from "./StatusChip.jsx";
 import DocumentViewer from "./DocumentViewer.jsx";
 
@@ -104,7 +105,11 @@ export default function NumbersReview({ portfolio = [], isMobile = false }) {
     try { return await guard(label, fn, success)(); } finally { setBusy(false); }
   };
 
-  const proposeAll = () => run("Propose from documents", async () => {
+  const proposeAll = async () => {
+    if (!(await confirmDialog({ title: "Propose numbers for every company?", message: `Numbers are read from the extracted documents of each company for ${period} and entered for a colleague to validate. Existing validated numbers are not changed.`, confirmLabel: "Propose numbers" }))) return;
+    return proposeAllRun();
+  };
+  const proposeAllRun = () => run("Propose from documents", async () => {
     let created = 0, documents = 0;
     for (const c of companies) {
       const res = await propose({ ventureId: c.id, period });
@@ -140,7 +145,7 @@ export default function NumbersReview({ portfolio = [], isMobile = false }) {
             />
           </label>
           {canManage && (
-            <button type="button" style={btn(false)} disabled={busy || companies.length === 0} onClick={proposeAll}>
+            <button type="button" style={btn(false)} disabled={busy || companies.length === 0} data-tip="Read every company's extracted documents and propose numbers for a colleague to validate." onClick={proposeAll}>
               <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: "-3px", marginRight: 6 }}>auto_awesome</span>
               Propose from documents
             </button>
@@ -178,9 +183,10 @@ export default function NumbersReview({ portfolio = [], isMobile = false }) {
                 <button
                   type="button" style={btn(true)}
                   disabled={busy || (!allValidated && override.trim().length < MIN_OVERRIDE_REASON)}
-                  onClick={() => run("Mark period reviewed", () => markReviewed({
+                  data-tip="Sign off this period's figures as reviewed so reports can use them."
+                  onClick={async () => { if (!(await confirmDialog({ title: `Mark ${period} as reviewed?`, message: allValidated ? "All figures are validated. The period is signed off for reporting." : "Some figures are not validated. The period is signed off with your override reason, which is recorded.", confirmLabel: "Mark reviewed" }))) return; run("Mark period reviewed", () => markReviewed({
                     period, ...(allValidated ? {} : { overrideReason: override.trim() }),
-                  }), `${period} marked reviewed`).then(() => setOverride(""))}
+                  }), `${period} marked reviewed`).then(() => setOverride("")); }}
                 >
                   Mark period reviewed
                 </button>
@@ -232,13 +238,13 @@ export default function NumbersReview({ portfolio = [], isMobile = false }) {
                     {canManage && (
                       <td style={td}>
                         <button
-                          type="button" title="Propose this company's numbers from its extracted documents"
+                          type="button" data-tip="Read this company's extracted documents and propose its numbers for validation."
                           style={{ ...btn(false, false, true), padding: "4px 10px", fontSize: 12, whiteSpace: "nowrap" }}
                           disabled={busy}
-                          onClick={() => run("Propose from documents", () => propose({ ventureId: c.id, period }))
+                          onClick={async () => { if (!(await confirmDialog({ title: `Propose numbers for ${c.name}?`, message: "Numbers are read from its extracted documents and entered for a colleague to validate.", confirmLabel: "Propose numbers" }))) return; run("Propose from documents", () => propose({ ventureId: c.id, period }))
                             .then((res) => res && toastSuccess(res.created
                               ? `${res.created} number${res.created === 1 ? "" : "s"} proposed for ${c.name}`
-                              : `Nothing new to propose for ${c.name} (${res.documents} extracted document${res.documents === 1 ? "" : "s"})`))}
+                              : `Nothing new to propose for ${c.name} (${res.documents} extracted document${res.documents === 1 ? "" : "s"})`)); }}
                         >
                           Propose
                         </button>
@@ -280,9 +286,9 @@ export default function NumbersReview({ portfolio = [], isMobile = false }) {
               onClose={() => setSelected(null)}
               onView={(src) => setViewing(src)}
               onSave={(vals) => run("Save number", () => upsert({ ventureId: selected.ventureId, metric: selected.metric, period, ...vals }), "Saved — waiting for a second person to validate")}
-              onValidate={() => run("Validate", () => validate({ id: selRow._id }), "Validated")}
-              onReject={(reason) => run("Reject", () => reject({ id: selRow._id, reason }), "Rejected")}
-              onDelete={() => run("Delete number", () => remove({ id: selRow._id }), "Deleted").then(() => setSelected(null))}
+              onValidate={async () => { if (!(await confirmDialog({ title: "Validate this number?", message: "You confirm it matches the source. It then counts towards reports. Changing it later sends it back for a fresh check.", confirmLabel: "Validate", tone: "success" }))) return; run("Validate", () => validate({ id: selRow._id }), "Validated"); }}
+              onReject={async (reason) => { if (!(await confirmDialog({ title: "Reject this number?", message: "It is sent back with your reason and will not count towards reports until corrected and validated.", confirmLabel: "Reject", tone: "danger" }))) return; run("Reject", () => reject({ id: selRow._id, reason }), "Rejected"); }}
+              onDelete={async () => { if (!(await confirmDialog({ title: "Delete this number?", message: "The entered value is permanently removed. This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return; run("Delete number", () => remove({ id: selRow._id }), "Deleted").then(() => setSelected(null)); }}
             />
           )}
         </>
@@ -355,12 +361,12 @@ function CellDetail({ row, company, metric, period, canManage, busy, onClose, on
 
       {canManage && row && row.status === "entered" && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <button type="button" style={btn(true)} disabled={busy || own} title={checkTitle} onClick={onValidate}>
+          <button type="button" style={btn(true)} disabled={busy || own} data-tip={checkTitle || "Confirm this number matches its source. A different person must validate it."} onClick={onValidate}>
             Validate
           </button>
           <input aria-label="Reject reason" placeholder="Reason for rejecting" value={reason}
             onChange={(e) => setReason(e.target.value)} disabled={own} style={{ ...IS, width: 260 }} />
-          <button type="button" style={btn(false, true)} disabled={busy || own || !reason.trim()} title={checkTitle}
+          <button type="button" style={btn(false, true)} disabled={busy || own || !reason.trim()} data-tip={checkTitle || "Send this number back with your reason."}
             onClick={() => onReject(reason.trim())}>
             Reject
           </button>

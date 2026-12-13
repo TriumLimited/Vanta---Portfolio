@@ -20,6 +20,7 @@
 import React, { useMemo, useState } from "react";
 import { DD_DOMAINS, DD_RISK_RATINGS, DD_STATUSES } from "../constants.js";
 import { card, lbl, btn, IS } from "../styles.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import {
   deriveScore, deriveStatus, gateReadiness, requiredDomains, stageNameFor,
 } from "../diligence.js";
@@ -297,7 +298,15 @@ export default function DueDiligenceView({ portfolio, diligence, isEditor, onAdd
             Operational, and Product & Technology — each with its policy checklist.
           </div>
           {isEditor && active && (
-            <button style={btn(true)} onClick={initialise}>Initialise 7-Domain Diligence</button>
+            <button style={btn(true)} data-tip="Creates the seven diligence domains, each with its checklist, for this venture."
+              onClick={async () => {
+                const ok = await confirmDialog({
+                  title: "Start due diligence?",
+                  message: `This creates the seven diligence domains with their checklists for ${active}.`,
+                  confirmLabel: "Initialise",
+                });
+                if (ok) initialise();
+              }}>Initialise 7-Domain Diligence</button>
           )}
         </div>
       ) : (

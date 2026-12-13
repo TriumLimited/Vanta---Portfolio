@@ -59,7 +59,7 @@ function SelectionMenu({ lps, selected, onToggle, onAll, onNone }) {
   }, [open]);
   return (
     <div ref={ref} style={{ position: "relative" }}>
-      <Button icon="checklist" onClick={() => setOpen((o) => !o)} aria-expanded={open}>Edit selection <Icon name="expand_more" size={16} /></Button>
+      <Button icon="checklist" data-tip="Choose which LPs this period's reports are built and submitted for." onClick={() => setOpen((o) => !o)} aria-expanded={open}>Edit selection <Icon name="expand_more" size={16} /></Button>
       {open && (
         <div style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 300, width: 280, maxHeight: 340, overflow: "auto", ...hubCard, boxShadow: "0 10px 25px -5px rgba(15,23,42,0.12)", padding: 6 }}>
           <div style={{ display: "flex", gap: 6, padding: "4px 6px 8px" }}>
@@ -175,6 +175,7 @@ export default function LpReportTab({ period, canManage, canExport }) {
   const activeEmail = recipient ?? preview?.recipient?.email;
 
   const buildFor = async (list) => {
+    if (list.some((e) => draftFor(e)) && !(await confirmDialog({ title: "Rebuild LP report drafts?", message: "Existing drafts for the selected LPs are regenerated from current data and any manual edits to them may be replaced.", confirmLabel: "Rebuild", tone: "danger" }))) return;
     setBusy(true);
     try {
       let built = 0;
@@ -184,7 +185,9 @@ export default function LpReportTab({ period, canManage, canExport }) {
     } catch (err) { toastError("Could not build", friendlyError(err)); }
     finally { setBusy(false); }
   };
-  const submitAll = guard("Submit selected", async () => {
+  const submitAll = async () => {
+    if (!(await confirmDialog({ title: "Submit all selected LP reports?", message: `${selectedLps.length} LP report draft(s) go for approval. Nothing is emailed to LPs until each is approved and sent.`, confirmLabel: "Submit for approval" }))) return;
+    guard("Submit selected", async () => {
     let n = 0;
     for (const e of selectedLps) {
       const d = draftFor(e);
@@ -195,7 +198,8 @@ export default function LpReportTab({ period, canManage, canExport }) {
       await submit({ approvalId: id }); n++;
     }
     return n;
-  }, "Submitted for approval");
+  }, "Submitted for approval")();
+  };
 
   if (entries === undefined || drafts === undefined) return <div style={{ ...hubCard, padding: 40, textAlign: "center", color: "var(--textMuted)" }}>Loading…</div>;
   if (!lps.length) {
@@ -212,7 +216,7 @@ export default function LpReportTab({ period, canManage, canExport }) {
         <span style={{ fontSize: 13, color: "var(--textMuted)" }}>· {periodLabel(period)}</span>
         <span style={{ flex: 1 }} />
         {missing.length > 0 && canManage && (
-          <Button icon="build" onClick={() => buildFor(missing)} disabled={busy}>{busy ? "Building…" : `Build ${missing.length} draft${missing.length === 1 ? "" : "s"}`}</Button>
+          <Button icon="build" data-tip="Create report drafts for the selected LPs that do not have one yet." onClick={() => buildFor(missing)} disabled={busy}>{busy ? "Building…" : `Build ${missing.length} draft${missing.length === 1 ? "" : "s"}`}</Button>
         )}
         <SelectionMenu lps={lps} selected={sel}
           onToggle={(id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))}
@@ -235,18 +239,18 @@ export default function LpReportTab({ period, canManage, canExport }) {
           <Toolbar
             left={<><ReportStatus status={status} /><span style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>{focusEntry?.name}</span></>}
             right={<>
-              {draft && <Button kind="ghost" icon={showPreview ? "visibility_off" : "visibility"} onClick={() => setShowPreview((v) => !v)} title={showPreview ? "Hide preview" : "Show preview"}>{showPreview ? "Hide preview" : "Preview"}</Button>}
-              {draft && step && <Button kind={approved ? "secondary" : "primary"} icon={step.icon} onClick={step.run} disabled={step.disabled} title={step.title}>{step.label}</Button>}
+              {draft && <Button kind="ghost" icon={showPreview ? "visibility_off" : "visibility"} onClick={() => setShowPreview((v) => !v)}>{showPreview ? "Hide preview" : "Preview"}</Button>}
+              {draft && step && <Button kind={approved ? "secondary" : "primary"} icon={step.icon} onClick={step.run} disabled={step.disabled} data-tip={step.tip}>{step.label}</Button>}
               {draft && approved && canExport && draft.status !== "sent" && (
-                <Button kind="primary" icon="send" onClick={() => sendIt(draft._id, title, focusEntry?.profile?.recipients?.length ?? 0)}>Send now</Button>
+                <Button kind="primary" icon="send" data-tip="Email this approved report to the LP's recipients." onClick={() => sendIt(draft._id, title, focusEntry?.profile?.recipients?.length ?? 0)}>Send now</Button>
               )}
               <MoreMenu items={[
-                { icon: "send", label: "Submit all selected", onClick: submitAll, hidden: !canManage },
-                { icon: "refresh", label: "Rebuild selected drafts", onClick: () => buildFor(selectedLps), hidden: !canManage, disabled: busy },
-                { icon: "group", label: "Team", onClick: () => setTeamOpen(true), hidden: !draft },
-                { icon: "sync_alt", label: "Transfer to…", onClick: () => setTransferOpen(true), hidden: !canManage || !draft },
-                { icon: "edit_square", label: "Free-form composer", onClick: () => navigate("/lp-reports") },
-                { icon: "groups", label: "Manage LPs", onClick: () => navigate("/lp-profiles") },
+                { icon: "send", label: "Submit all selected", tip: "Send every selected LP report to approval at once.", onClick: submitAll, hidden: !canManage },
+                { icon: "refresh", label: "Rebuild selected drafts", tip: "Regenerate the selected drafts from current data, replacing their content.", onClick: () => buildFor(selectedLps), hidden: !canManage, disabled: busy },
+                { icon: "group", label: "Team", tip: "Invite colleagues to work on this report.", onClick: () => setTeamOpen(true), hidden: !draft },
+                { icon: "sync_alt", label: "Transfer to…", tip: "Use AI to turn this report into another report type.", onClick: () => setTransferOpen(true), hidden: !canManage || !draft },
+                { icon: "edit_square", label: "Free-form composer", tip: "Open the free-form LP report composer.", onClick: () => navigate("/lp-reports") },
+                { icon: "groups", label: "Manage LPs", tip: "Open LP profiles to edit recipients and sections.", onClick: () => navigate("/lp-profiles") },
                 { icon: "delete", label: "Delete this draft", danger: true, hidden: !canManage || !draft || draft.status === "sent",
                   onClick: async () => { if (await confirmDialog({ title: "Delete draft", message: "Delete this LP report draft?", confirmLabel: "Delete", tone: "danger" })) guard("Delete draft", () => removeDraft({ id: draft._id }), "Deleted")(); } },
               ]} />
@@ -255,7 +259,7 @@ export default function LpReportTab({ period, canManage, canExport }) {
 
           {!draft ? (
             <Empty icon="draft" text={`No draft for ${focusEntry?.name}`}
-              action={canManage ? <Button kind="primary" icon="build" onClick={() => buildFor([focusEntry])} disabled={busy}>Build draft</Button> : null} />
+              action={canManage ? <Button kind="primary" icon="build" data-tip="Create this LP's report draft for the period." onClick={() => buildFor([focusEntry])} disabled={busy}>Build draft</Button> : null} />
           ) : showPreview ? (
             <div style={{ ...hubCard, padding: 16 }} data-testid="lp-preview">
               <EmailPreview preview={preview} recipient={recipient} onRecipient={setRecipient} height="min(52vh, 560px)" />

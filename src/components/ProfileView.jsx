@@ -225,6 +225,7 @@ export default function ProfileView({ profile }) {
                       setMessage("Profile picture removed. Save your profile to apply the change.");
                     }}
                     disabled={uploading}
+                    data-tip="Clear your photo; takes effect when you save the profile"
                     style={{ ...btn(false), padding: "10px 12px", textAlign: "left", color: "var(--danger)" }}
                   >
                     Remove picture

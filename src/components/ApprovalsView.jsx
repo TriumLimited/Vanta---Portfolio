@@ -14,6 +14,7 @@ import { api } from "../../convex/_generated/api";
 import { roleHasPermission } from "../../convex/permissionCatalog";
 import { btn, card, IS, lbl } from "../styles.js";
 import { guard } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import ApprovalPanel from "./ApprovalPanel.jsx";
 import StatusChip, { fmtDateTime, shortEmail } from "./StatusChip.jsx";
 
@@ -134,10 +135,15 @@ export function ChainSettings() {
               onChange={(e) => setDrafts((d) => ({ ...d, [c.subjectType]: e.target.value }))}
               placeholder="approver@trium.ng" style={{ ...IS, flex: "1 1 280px" }} />
             <button type="button" style={btn(false)}
-              onClick={guard("Save approver chain", async () => {
+              data-tip="Sets who must approve this kind of item, in the order listed."
+              onClick={async () => {
+                const ok = await confirmDialog({ title: `Save the ${c.label} approver chain?`, message: "New approvals of this type will go to these approvers in order. Approvals already in progress are not changed.", confirmLabel: "Save chain" });
+                if (!ok) return;
+                return guard("Save approver chain", async () => {
                 await setChain({ subjectType: c.subjectType, approverEmails: text.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean) });
                 setDrafts((d) => { const n = { ...d }; delete n[c.subjectType]; return n; });
-              }, `${c.label} chain saved`)}>
+              }, `${c.label} chain saved`)();
+              }}>
               Save
             </button>
           </div>

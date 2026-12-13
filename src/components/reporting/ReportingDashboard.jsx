@@ -207,7 +207,7 @@ export default function ReportingDashboard({ portfolio = [] }) {
                 <div style={{ fontSize: 14, fontWeight: 500, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.title}</div>
                 <div style={{ fontSize: 12, color: "var(--textMuted)" }}>{TYPE_LABEL[a.subjectType] ?? a.subjectType}</div>
               </div>
-              <Button kind="primary" onClick={() => navigate(`/approvals?open=${a._id}`)} style={{ height: 30 }}>Review</Button>
+              <Button kind="primary" data-tip="Open this approval in the Approval Center to approve or reject." onClick={() => navigate(`/approvals?open=${a._id}`)} style={{ height: 30 }}>Review</Button>
             </div>
           ))}
         </div>

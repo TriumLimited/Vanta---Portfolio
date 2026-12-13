@@ -87,9 +87,10 @@ function OnePager({ company, onBack, onReview, onDelete, isSuperAdmin }) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
         <button style={{ ...btn(false), fontSize: 13 }} onClick={onBack}>← Back to Research</button>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button style={{ ...btn(false, false, true), fontSize: 13 }} onClick={() => window.print()}>Print / PDF</button>
+          <button style={{ ...btn(false, false, true), fontSize: 13 }} data-tip="Opens the print dialog so you can save this as PDF" onClick={() => window.print()}>Print / PDF</button>
           <button style={reviewed ? { ...btn(false, false, true), fontSize: 13 } : { ...btn(true), fontSize: 13 }}
-                  onClick={() => onReview(!reviewed)}>
+                  data-tip={reviewed ? "Returns this one-pager to draft status" : "Marks this one-pager as checked by a person"}
+                  onClick={async () => { if (!(await confirmDialog({ title: reviewed ? "Move this research back to draft?" : "Mark this research as reviewed?", message: reviewed ? "It will show as an unreviewed draft again. You can mark it reviewed again later." : "It will be marked as reviewed by you. You can move it back to draft later.", confirmLabel: reviewed ? "Move to draft" : "Mark reviewed", tone: reviewed ? undefined : "success" }))) return; onReview(!reviewed); }}>
             {reviewed ? "Mark as draft" : "Mark reviewed"}
           </button>
           {isSuperAdmin && (
@@ -381,7 +382,7 @@ export default function ResearchView({ isMobile, isEditor = false, isSuperAdmin 
           )}
 
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14, flexWrap: "wrap" }}>
-            <button style={btn(true)} disabled={running || !company.trim()} onClick={runResearch}>
+            <button style={btn(true)} disabled={running || !company.trim()} data-tip="Runs AI web research on this company and builds a one-pager" onClick={async () => { if (!(await confirmDialog({ title: `Research "${company.trim()}"?`, message: "This runs an AI research job that costs money and takes a few minutes.", confirmLabel: "Research company" }))) return; runResearch(); }}>
               {running ? "Researching…" : "Research company"}
             </button>
             <span style={{ fontSize: 12, color: "var(--textMuted)" }}>

@@ -21,6 +21,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { btn, cardSm, IS, lbl } from "../styles.js";
 import { guard } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import StatusChip, { fmtDateTime, shortEmail } from "./StatusChip.jsx";
 
 const ACTION_LABEL = {
@@ -49,6 +50,8 @@ export default function ApprovalPanel({ subjectType, subjectId, title, canEdit =
   const [comment, setComment] = useState("");
   const [sendAt, setSendAt] = useState(defaultSendAt);
   const [busy, setBusy] = useState(false);
+
+  const ask = async (title, message, confirmLabel, tone) => confirmDialog({ title, message, confirmLabel, tone });
 
   const run = async (label, fn, success) => {
     setBusy(true);
@@ -81,7 +84,7 @@ export default function ApprovalPanel({ subjectType, subjectId, title, canEdit =
             Nothing is sent from Vanta until it is approved by someone other than its author.
           </span>
           {canEdit && (
-            <button type="button" style={btn(true)} disabled={busy || !subjectId}
+            <button type="button" style={btn(true)} disabled={busy || !subjectId} data-tip="Opens an approval request for this item. Nothing is sent yet."
               onClick={() => run("Start approval", () => create({ subjectType, subjectId: String(subjectId), title: title || "Untitled" }), "Approval started")}>
               Start approval
             </button>
@@ -117,7 +120,11 @@ export default function ApprovalPanel({ subjectType, subjectId, title, canEdit =
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           {canEdit && (a.status === "draft" || a.status === "rejected") && (
             <button type="button" style={btn(true)} disabled={busy}
-              onClick={() => run("Submit for approval", () => submit({ approvalId: a._id }), "Submitted for approval")}>
+              data-tip="Sends this item to the approver chain for review."
+              onClick={async () => {
+                if (!(await ask("Submit for approval?", "The approvers will be notified and the item is locked from edits until they decide.", "Submit"))) return;
+                run("Submit for approval", () => submit({ approvalId: a._id }), "Submitted for approval");
+              }}>
               {a.status === "rejected" ? "Resubmit for approval" : "Submit for approval"}
             </button>
           )}
@@ -127,11 +134,19 @@ export default function ApprovalPanel({ subjectType, subjectId, title, canEdit =
               <input aria-label="Approval comment" placeholder="Comment (required to reject)" value={comment}
                 onChange={(e) => setComment(e.target.value)} style={{ ...IS, width: 260 }} />
               <button type="button" style={btn(true)} disabled={busy}
-                onClick={() => run("Approve", () => decide({ approvalId: a._id, decision: "approve", comment: comment.trim() || undefined }), "Approved").then(() => setComment(""))}>
+                data-tip="Approves this item so it can be scheduled and sent."
+                onClick={async () => {
+                  if (!(await ask("Approve this item?", "Your approval is recorded against your name and cannot be undone.", "Approve", "success"))) return;
+                  run("Approve", () => decide({ approvalId: a._id, decision: "approve", comment: comment.trim() || undefined }), "Approved").then(() => setComment(""));
+                }}>
                 Approve
               </button>
               <button type="button" style={btn(false, true)} disabled={busy || !comment.trim()}
-                onClick={() => run("Reject", () => decide({ approvalId: a._id, decision: "reject", comment: comment.trim() }), "Rejected").then(() => setComment(""))}>
+                data-tip="Sends the item back to its author with your comment. A comment is required."
+                onClick={async () => {
+                  if (!(await ask("Reject this item?", "It goes back to the author with your comment. They can edit and resubmit.", "Reject", "danger"))) return;
+                  run("Reject", () => decide({ approvalId: a._id, decision: "reject", comment: comment.trim() }), "Rejected").then(() => setComment(""));
+                }}>
                 Reject
               </button>
             </>
@@ -152,12 +167,20 @@ export default function ApprovalPanel({ subjectType, subjectId, title, canEdit =
                 <input type="datetime-local" aria-label="Send at" value={sendAt} onChange={(e) => setSendAt(e.target.value)} style={{ ...IS, width: 220 }} />
               </label>
               <button type="button" style={btn(false)} disabled={busy || !sendAt}
-                onClick={() => run("Schedule", () => schedule({ approvalId: a._id, sendAt: new Date(sendAt).getTime() }), "Scheduled")}>
+                data-tip="Queues the approved item to be sent automatically at the chosen time."
+                onClick={async () => {
+                  if (!(await ask(a.status === "scheduled" ? "Reschedule this send?" : "Schedule this send?", `It will be sent automatically at ${new Date(sendAt).toLocaleString()}. You can cancel the schedule before then.`, a.status === "scheduled" ? "Reschedule" : "Schedule"))) return;
+                  run("Schedule", () => schedule({ approvalId: a._id, sendAt: new Date(sendAt).getTime() }), "Scheduled");
+                }}>
                 {a.status === "scheduled" ? "Reschedule" : "Schedule"}
               </button>
               {a.status === "scheduled" && (
                 <button type="button" style={btn(false)} disabled={busy}
-                  onClick={() => run("Cancel schedule", () => unschedule({ approvalId: a._id }), "Schedule cancelled")}>
+                  data-tip="Stops the scheduled send. The item stays approved."
+                  onClick={async () => {
+                    if (!(await ask("Cancel the scheduled send?", "Nothing will be sent at the scheduled time. The item stays approved and can be rescheduled.", "Cancel schedule", "danger"))) return;
+                    run("Cancel schedule", () => unschedule({ approvalId: a._id }), "Schedule cancelled");
+                  }}>
                   Cancel schedule
                 </button>
               )}

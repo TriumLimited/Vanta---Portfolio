@@ -181,7 +181,7 @@ export default function ContactsView({ isMobile, isEditor = false, focusId, onFo
           </button>
           {isEditor && (
             <div style={{ display: "flex", gap: 8 }}>
-              <button style={{ ...btn(false, false, true), fontSize: 13 }}
+              <button style={{ ...btn(false, false, true), fontSize: 13 }} data-tip="Email this contact a calendar invitation"
                       onClick={() => setInvitingCalendar(true)}>
                 <span className="material-symbols-outlined" style={{ fontSize: 15, lineHeight: 1, verticalAlign: "-3px", marginRight: 4 }}>event</span>Send calendar invite
               </button>

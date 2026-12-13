@@ -17,6 +17,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { guard } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import { visibleSections, sectionForView, sectionTarget } from "../navConfig.js";
 
 const O = "#F97316";
@@ -514,15 +515,23 @@ function NotificationBell({ iconBtn, onNav, onSelectIdea, portfolio = [] }) {
             </div>
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
               {unread > 0 && (
-                <button onClick={guard("Mark notifications read", () => markAllReadMut({}))}
+                <button data-tip="Mark every unread notification as read" onClick={guard("Mark notifications read", () => markAllReadMut({}))}
                         style={{ background: "transparent", border: "none", color: O, fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
                   Mark all read
                 </button>
               )}
               {items.length > 0 && (
-                <button onClick={guard("Clear notifications", () => clearAllMut({ readOnly: true }), "Read notifications cleared")}
+                <button onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: "Clear read notifications?",
+                            message: "Notifications you have already read are removed. Unread ones stay. This cannot be undone.",
+                            confirmLabel: "Clear read",
+                            tone: "danger",
+                          });
+                          if (ok) guard("Clear notifications", () => clearAllMut({ readOnly: true }), "Read notifications cleared")();
+                        }}
                         style={{ background: "transparent", border: "none", color: "var(--textMuted)", fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}
-                        title="Removes notifications you have already read. Unread ones stay.">
+                        data-tip="Removes notifications you have already read. Unread ones stay.">
                   Clear read
                 </button>
               )}
@@ -610,10 +619,16 @@ function NotificationBell({ iconBtn, onNav, onSelectIdea, portfolio = [] }) {
                 {/* Dismiss button */}
                 <button
                   aria-label="Dismiss this notification"
-                  title="Dismiss"
-                  onClick={(e) => {
+                  data-tip="Remove this notification"
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    guard("Dismiss notification", () => dismissMut({ id: n._id }))();
+                    const ok = await confirmDialog({
+                      title: "Dismiss this notification?",
+                      message: "It is removed from your list. This cannot be undone.",
+                      confirmLabel: "Dismiss",
+                      tone: "danger",
+                    });
+                    if (ok) guard("Dismiss notification", () => dismissMut({ id: n._id }))();
                   }}
                   style={{
                     background: "transparent", border: "none", cursor: "pointer",
@@ -795,12 +810,12 @@ export default function SideNav({
             </button>
             {isAdmin
               ? onExitAdmin && (
-                  <button onClick={onExitAdmin} title="Exit admin" style={{ ...iconBtn, color: O }}>
+                  <button onClick={onExitAdmin} data-tip="Leave the admin area" style={{ ...iconBtn, color: O }}>
                     <Icon name="lock_open" />
                   </button>
                 )
               : onAdminAccess && (
-                  <button onClick={onAdminAccess} title="Admin access" style={iconBtn}>
+                  <button onClick={onAdminAccess} data-tip="Manage team members, roles and permissions" style={iconBtn}>
                     <Icon name="lock" />
                   </button>
                 )}

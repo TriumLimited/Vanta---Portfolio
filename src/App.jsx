@@ -46,6 +46,7 @@ import ViewBoundary      from "./components/ui/ViewBoundary.jsx";
 import PasswordInput     from "./components/ui/PasswordInput.jsx";
 import { guard, toastError, friendlyError } from "./toast.js";
 import DialogHost        from "./components/ui/DialogHost.jsx";
+import TooltipHost       from "./components/ui/TooltipHost.jsx";
 import Dashboard         from "./components/Dashboard.jsx";
 import BankView          from "./components/BankView.jsx";
 import InitiativeProfile from "./components/InitiativeProfile.jsx";
@@ -1292,6 +1293,7 @@ export default function App() {
 
       {/* ── Styled alert/confirm host (replaces native browser popups) ── */}
       <DialogHost />
+      <TooltipHost />
 
       {/* ── Admin PIN modal overlay ── */}
       {showPin && !isAdmin && (

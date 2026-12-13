@@ -785,6 +785,13 @@ ${ctx.slice(0, 3500)}`;
       return;
     }
 
+    const okSubmit = await confirmDialog({
+      title: "Submit this assessment?",
+      message: `Your scores and comments for "${assessing.idea?.name || "this idea"}" are recorded under your name and counted in its grade.`,
+      confirmLabel: "Submit assessment",
+    });
+    if (!okSubmit) return;
+
     const { idea, manualMode, assessorRole, humanScores, aiTotal, overallComments, keyStrengths, keyRisks } = assessing;
     const humanTotal = ASSESS_CRITERIA.reduce((s, c) => s + (humanScores[c.key]?.score ?? 0), 0);
 
@@ -1491,10 +1498,19 @@ ${ctx.slice(0, 3500)}`;
                     </a>
                   ) : (
                     <button
-                      onClick={(e) => { e.stopPropagation(); pushToMonday(idea); }}
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        const ok = await confirmDialog({
+                          title: "Send this idea to Monday?",
+                          message: `"${idea.name}" will be created on the Monday intake board for the wider team to see.`,
+                          confirmLabel: "Send to Monday",
+                        });
+                        if (!ok) return;
+                        pushToMonday(idea);
+                      }}
                       disabled={pushingId === (idea._id ?? idea.id)}
                       style={{ ...btn(false), fontSize: 12, padding: "5px 12px", opacity: pushingId === (idea._id ?? idea.id) ? 0.6 : 1 }}
-                      title="Create this idea on the Monday intake board. Fields left blank here stay blank there."
+                      data-tip="Creates this idea on the Monday intake board. Blank fields stay blank there."
                     >
                       {pushingId === (idea._id ?? idea.id) ? "Sending…" : "Send to Monday"}
                     </button>
@@ -1510,6 +1526,7 @@ ${ctx.slice(0, 3500)}`;
                       });
                       if (ok) removeFromQueueMut({ id: idea._id });
                     }}
+                    data-tip="Removes this idea from the assessment queue."
                     style={{ ...btn(false), fontSize: 12, padding: "6px 12px", color: "var(--danger)", border: "1px solid var(--dangerBorder)" }}
                   >
                     Remove
@@ -1518,8 +1535,18 @@ ${ctx.slice(0, 3500)}`;
                 {/* Admin: mark portfolio idea as assessed (removes from queue) */}
                 {canManageAssessment && !idea.assessmentComplete && (
                   <button
+                    data-tip={idea.assessmentSelected ? "Takes this idea off the assessors' list." : "Releases this idea to assessors so they can score it."}
                     onClick={async (e) => {
                       e.stopPropagation();
+                      const ok = await confirmDialog({
+                        title: idea.assessmentSelected ? "Remove from the assessor queue?" : "Release this idea to assessors?",
+                        message: idea.assessmentSelected
+                          ? `"${idea.name}" will no longer appear for assessors. You can select it again later.`
+                          : `"${idea.name}" will appear in assessors' queues for scoring.`,
+                        confirmLabel: idea.assessmentSelected ? "Remove" : "Release",
+                        tone: idea.assessmentSelected ? "danger" : undefined,
+                      });
+                      if (!ok) return;
                       try {
                         await setIdeaSelectedMut({ ideaName: idea.name, selected: idea.assessmentSelected !== true });
                         toastSuccess(idea.assessmentSelected ? "Idea removed from assessor queue" : "Idea selected for assessment");
@@ -1554,6 +1581,7 @@ ${ctx.slice(0, 3500)}`;
                       }
                     }}
                     disabled={completingIdea === idea.name}
+                    data-tip="Closes assessment and locks the grade from the current assessor average."
                     style={{ ...btn(false), fontSize: 12, padding: "6px 12px", color: "var(--success)", border: "1px solid var(--successBorder)" }}
                   >
                     {completingIdea === idea.name ? "Saving…" : "✓ Assessment Complete"}
@@ -1566,7 +1594,7 @@ ${ctx.slice(0, 3500)}`;
                   it is read and decided. Offering the method here asked "how
                   will you score this?" before the idea had been read.
                 */}
-                <button onClick={() => openEntryPage(idea)} disabled={canAssess && !isSuperAdmin && !idea.assessmentSelected} title={!isSuperAdmin && !idea.assessmentSelected ? "This idea has not been released for assessment." : undefined} style={{ ...btn(canAssess && (isSuperAdmin || idea.assessmentSelected)), fontSize: 13, opacity: canAssess && !isSuperAdmin && !idea.assessmentSelected ? 0.55 : 1 }}>
+                <button onClick={() => openEntryPage(idea)} disabled={canAssess && !isSuperAdmin && !idea.assessmentSelected} data-tip={!isSuperAdmin && !idea.assessmentSelected ? "This idea has not been released for assessment." : undefined} style={{ ...btn(canAssess && (isSuperAdmin || idea.assessmentSelected)), fontSize: 13, opacity: canAssess && !isSuperAdmin && !idea.assessmentSelected ? 0.55 : 1 }}>
                   {canAssess ? "Assess →" : "View details →"}
                 </button>
               </div>
@@ -1705,14 +1733,14 @@ ${ctx.slice(0, 3500)}`;
                 <button
                   onClick={() => startManualAssess(idea)}
                   style={{ ...btn(assessing.manualMode), padding: "7px 16px", fontSize: 13 }}
-                  title="Score it yourself against the criteria."
+                  data-tip="Score it yourself against the criteria."
                 >
                   Score manually
                 </button>
                 <button
                   onClick={() => startAssess(idea)}
                   style={{ ...btn(!assessing.manualMode && Boolean(assessing.aiResult)), padding: "7px 16px", fontSize: 13 }}
-                  title="Vanta Intelligence pre-scores from the idea's detail, then you review and adjust every criterion."
+                  data-tip="Vanta Intelligence pre-scores from the idea's detail, then you review and adjust every criterion."
                 >
                   AI-assisted
                 </button>
@@ -1982,6 +2010,7 @@ ${ctx.slice(0, 3500)}`;
             )}
             <button
               onClick={submitAssessment}
+              data-tip="Records your scores and comments as your assessment of this idea."
               disabled={!canSubmit || submitting}
               style={{ ...btn(true), fontSize: 15, padding: "12px 28px", opacity: (!canSubmit || submitting) ? 0.55 : 1 }}
             >
@@ -2014,6 +2043,7 @@ ${ctx.slice(0, 3500)}`;
                     ASSESS_CRITERIA.map((c) => [c.key, { score: 0, action: "manual", reason: "", rationale: "" }])
                   ),
                 }))}
+                data-tip="Skips the AI and opens blank scoring for you to fill in."
                 style={{ ...btn(false), fontSize: 13 }}
               >
                 Assess Manually Instead
@@ -2045,7 +2075,7 @@ ${ctx.slice(0, 3500)}`;
                       <span style={{ fontWeight: 700, fontSize: 14 }}>{c.label}</span>
                       <button
                         onClick={() => { setShowGuide(true); setGuideActive(c.key); }}
-                        title="View scoring guide for this criterion"
+                        data-tip="View scoring guide for this criterion"
                         style={{ background: "none", border: "1px solid var(--cardBorder)", borderRadius: 5, padding: "2px 8px", fontSize: 11, color: "var(--textMuted)", cursor: "pointer", fontFamily: "inherit" }}
                       >
                         Guide
@@ -2065,12 +2095,14 @@ ${ctx.slice(0, 3500)}`;
                   )}
                   <div style={{ display: "flex", gap: 8 }}>
                     <button
+                      data-tip="Use the AI's suggested score for this criterion as it is."
                       onClick={() => { updScore(c.key, "action", "accepted"); updScore(c.key, "score", aiS); }}
                       style={{ background: hs.action === "accepted" ? "var(--accentBg)" : "var(--inputBg)", color: hs.action === "accepted" ? "var(--accent)" : "var(--textMuted)", border: "none", borderRadius: 7, padding: "6px 14px", fontSize: 12, fontWeight: hs.action === "accepted" ? 700 : 400, cursor: "pointer", fontFamily: "inherit", transition: "all 0.13s" }}
                     >
                       <span className="material-symbols-outlined" style={{ fontSize: 14, lineHeight: 1, verticalAlign: "-3px", marginRight: 4 }}>check</span>Accept ({aiS})
                     </button>
                     <button
+                      data-tip="Override the AI score with your own score and reason."
                       onClick={() => updScore(c.key, "action", "modified")}
                       style={{ background: hs.action === "modified" ? "var(--accentBg)" : "var(--inputBg)", color: hs.action === "modified" ? "var(--accent)" : "var(--textMuted)", border: "none", borderRadius: 7, padding: "6px 14px", fontSize: 12, fontWeight: hs.action === "modified" ? 700 : 400, cursor: "pointer", fontFamily: "inherit", transition: "all 0.13s" }}
                     >
@@ -2134,6 +2166,7 @@ ${ctx.slice(0, 3500)}`;
             )}
             <button
               onClick={submitAssessment}
+              data-tip="Records your reviewed scores and comments as your assessment of this idea."
               disabled={!canSubmit || submitting}
               style={{ ...btn(true), fontSize: 15, padding: "12px 28px", opacity: (!canSubmit || submitting) ? 0.55 : 1 }}
             >
@@ -2180,6 +2213,12 @@ ${ctx.slice(0, 3500)}`;
   }, [subView, canManageAssessment, canSendReminders, canAssess, isAdmin, reminderData, workloadAct]);
 
   const sendReminders = async () => {
+    const okRem = await confirmDialog({
+      title: `Send reminders to ${reminderPicked.length} assessor${reminderPicked.length === 1 ? "" : "s"}?`,
+      message: "Each selected assessor receives an email now. Emails cannot be recalled once sent.",
+      confirmLabel: "Send reminders",
+    });
+    if (!okRem) return;
     setReminderBusy(true);
     try {
       const res = await sendRemindersAct({
@@ -2421,18 +2460,19 @@ ${ctx.slice(0, 3500)}`;
             </select>
             {periodInfo.undated > 0 && (
               <span style={{ fontSize: 11.5, color: "var(--textMuted)" }}
-                    title="These have no readable date, so they appear only under All years.">
+                    data-tip="These have no readable date, so they appear only under All years.">
                 {periodInfo.undated} undated
               </span>
             )}
             {/* Toggle between human and AI score views */}
             <div style={{ display: "inline-flex", gap: 2, background: "var(--inputBg)", borderRadius: 8, padding: 3, border: "1px solid var(--cardBorder)" }}>
               {[["human", "Human Scores"], ["ai", "AI Scores"]].map(([id, lbl]) => (
-                <button key={id} onClick={() => setLogScoreType(id)} style={{ ...btn(logScoreType === id), padding: "5px 14px", fontSize: 12, borderRadius: 6, border: "none" }}>{lbl}</button>
+                <button key={id} data-tip={id === "ai" ? "Show the AI's suggested scores instead of assessor scores." : "Show the scores assessors gave."} onClick={() => setLogScoreType(id)} style={{ ...btn(logScoreType === id), padding: "5px 14px", fontSize: 12, borderRadius: 6, border: "none" }}>{lbl}</button>
               ))}
             </div>
             {isSuperAdmin && (
               <button
+                data-tip="Switch between the active log and archived assessments."
                 onClick={() => { setShowArchived(!showArchived); setArchiveSelecting(false); setArchiveSelected(new Set()); }}
                 style={{ ...btn(showArchived), padding: "5px 14px", fontSize: 12, borderRadius: 6 }}
               >
@@ -2451,6 +2491,12 @@ ${ctx.slice(0, 3500)}`;
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
+                    const okImport = await confirmDialog({
+                      title: "Import assessments from this file?",
+                      message: `"${file.name}" will add or update completed assessments in the log. Rows with no score are skipped.`,
+                      confirmLabel: "Import",
+                    });
+                    if (!okImport) { if (importRef.current) importRef.current.value = ""; return; }
                     setImporting("Reading the file…");
                     try {
                       const { rows, skipped } = await parseAssessmentExcel(file);
@@ -2476,16 +2522,17 @@ ${ctx.slice(0, 3500)}`;
                   onClick={() => importRef.current?.click()}
                   disabled={!!importing}
                   style={{ ...btn(false), opacity: importing ? 0.6 : 1 }}
-                  title="Import completed assessments from a spreadsheet — scores, grades and outcomes"
+                  data-tip="Import completed assessments from a spreadsheet: scores, grades and outcomes."
                 >
                   {importing || "↑ Import assessments"}
                 </button>
               </>
             )}
-            <button onClick={openExportPicker} disabled={!(cvxAllWithArchived ?? []).length} style={{ ...btn(true), opacity: (cvxAllWithArchived ?? []).length ? 1 : 0.4 }}>↓ Export Excel</button>
+            <button data-tip="Choose which initiatives to download as an Excel file." onClick={openExportPicker} disabled={!(cvxAllWithArchived ?? []).length} style={{ ...btn(true), opacity: (cvxAllWithArchived ?? []).length ? 1 : 0.4 }}>↓ Export Excel</button>
             {isSuperAdmin && !showArchived && logAssessments.length > 0 && !archiveSelecting && (
               <button
                 onClick={() => { setArchiveSelecting(true); setArchiveSelected(new Set()); }}
+                data-tip="Choose completed initiatives to hide from the active log."
                 style={{ ...btn(false), fontSize: 12 }}
               >
                 Archive…
@@ -2586,7 +2633,14 @@ ${ctx.slice(0, 3500)}`;
                               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block", minWidth: 0, flex: 1 }}>{ideaName}</span>
                               {showArchived && isSuperAdmin && (
                                 <button
+                                  data-tip="Puts this initiative's assessments back in the active log."
                                   onClick={async () => {
+                                    const okUn = await confirmDialog({
+                                      title: "Unarchive this initiative?",
+                                      message: `"${ideaName}" returns to the active assessment log.`,
+                                      confirmLabel: "Unarchive",
+                                    });
+                                    if (!okUn) return;
                                     await unarchiveIdeaMut({ ideaName });
                                     toastSuccess("Unarchived", `"${ideaName}" restored to the active log.`);
                                   }}
@@ -2607,6 +2661,7 @@ ${ctx.slice(0, 3500)}`;
                             {a && canonicalAssessorName(a.assessorName).toLowerCase() === sessionAssessorName.toLowerCase() && (
                               <button
                                 onClick={() => editAssessment(a)}
+                                data-tip="Reopen your own assessment to change it."
                                 style={{ background: "none", border: "1px solid var(--border)", borderRadius: 5, padding: "1px 6px", fontSize: 10, color: "var(--accent)", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}
                               >
                                 Edit
@@ -2754,7 +2809,7 @@ ${ctx.slice(0, 3500)}`;
                               if (email) setReminderPicked([email]);
                               setSubView("remind");
                             }}
-                            title="Open reminder for this assessor"
+                            data-tip="Open reminder for this assessor"
                             style={{ ...btn(false), padding: "4px 10px", fontSize: 11 }}
                           >
                             <span className="material-symbols-outlined" style={{ fontSize: 13, lineHeight: 1, verticalAlign: "-3px", marginRight: 4 }}>notifications_active</span>Remind

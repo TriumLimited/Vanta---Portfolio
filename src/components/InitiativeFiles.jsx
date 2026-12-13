@@ -16,6 +16,7 @@ import React, { useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { isExtractable, isSafeHttpUrl } from "../../convex/initiativeFilesLib";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import DownloadLink from "./DownloadLink.jsx";
 import DocumentAsk from "./DocumentAsk.jsx";
 import DocumentViewer from "./DocumentViewer.jsx";
@@ -238,6 +239,13 @@ export default function InitiativeFiles({ portfolioId, ideaName, canEdit }) {
   };
 
   const unlink = async (row) => {
+    const ok = await confirmDialog({
+      title: "Unlink this file?",
+      message: `"${row.name}" will be removed from this initiative. The file stays in the vault and can be linked again.`,
+      confirmLabel: "Unlink",
+      tone: "danger",
+    });
+    if (!ok) return;
     setError("");
     try { await removeFromInitiative({ documentId: row.documentId }); }
     catch (e) { setError(e?.message || "Could not unlink"); }
@@ -336,7 +344,7 @@ export default function InitiativeFiles({ portfolioId, ideaName, canEdit }) {
                       ) : row.kind === "link" ? (
                         <a href={row.url} target="_blank" rel="noreferrer" style={linkStyle}>{row.name} ↗</a>
                       ) : (
-                        <button type="button" onClick={() => setViewing(row)} title="Open in Vanta"
+                        <button type="button" onClick={() => setViewing(row)} data-tip="Opens a preview of this file inside Vanta"
                                 style={{ ...linkStyle, background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", fontFamily: "inherit", textDecoration: "underline", textDecorationColor: "var(--cardBorder)", textUnderlineOffset: 3 }}>
                           {row.name}
                         </button>
@@ -357,7 +365,7 @@ export default function InitiativeFiles({ portfolioId, ideaName, canEdit }) {
                       )}
                       {done && !row.searchable && !isRunning && (
                         <span style={{ ...chip(), background: "var(--inputBg)", color: "var(--textMuted)" }}
-                              title="Extracted before Document Q&A existed. Re-extract to make it searchable.">
+                              data-tip="Extracted before Document Q&A existed. Re-extract to make it searchable.">
                           Not searchable yet
                         </span>
                       )}
@@ -372,14 +380,32 @@ export default function InitiativeFiles({ portfolioId, ideaName, canEdit }) {
                       </button>
                     )}
                     {canExtract && (
-                      <button type="button" onClick={() => extract(row)} disabled={isRunning}
+                      <button type="button" data-tip="Runs AI to read this file and pull out key facts. It uses AI credits."
+                              onClick={async () => {
+                                const again = row.extractionStatus === "done" || row.extractionStatus === "failed";
+                                const ok = await confirmDialog({
+                                  title: again ? "Re-extract this file?" : "Extract this file?",
+                                  message: `AI will read "${row.name}"${again ? " again and replace the earlier result" : ""}. This uses AI credits.`,
+                                  confirmLabel: again ? "Re-extract" : "Extract",
+                                });
+                                if (!ok) return;
+                                extract(row);
+                              }} disabled={isRunning}
                               style={{ ...btn(false), fontSize: 12, cursor: isRunning ? "wait" : "pointer" }}>
                         {isRunning ? "Extracting…" : row.extractionStatus === "done" || row.extractionStatus === "failed" ? "Re-extract" : "Extract"}
                       </button>
                     )}
                     {canEdit && row.documentId && (
-                      <select value={row.confidentiality || "internal"} onChange={(e) => changeTier(row, e.target.value)}
-                              aria-label={`Access for ${row.name}`} title="Who can open and search this file"
+                      <select value={row.confidentiality || "internal"} onChange={async (e) => {
+                                const tier = e.target.value;
+                                const ok = await confirmDialog({
+                                  title: "Change who can open this file?",
+                                  message: `Access to "${row.name}" will change to ${TIER_LABELS[tier] || tier}. You can change it back.`,
+                                  confirmLabel: "Change access",
+                                });
+                                if (ok) changeTier(row, tier);
+                              }}
+                              aria-label={`Access for ${row.name}`} data-tip="Who can open and search this file"
                               style={{ fontSize: 12, padding: "4px 6px", borderRadius: 8, border: "1px solid var(--inputBorder)", background: "var(--inputBg)", color: "var(--text)", fontFamily: "inherit" }}>
                         <option value="internal">Internal</option>
                         <option value="restricted">Restricted</option>
@@ -387,7 +413,7 @@ export default function InitiativeFiles({ portfolioId, ideaName, canEdit }) {
                       </select>
                     )}
                     {canEdit && row.documentId && (
-                      <button type="button" onClick={() => unlink(row)} disabled={isRunning}
+                      <button type="button" data-tip="Removes this file from the initiative. The file itself stays in the vault." onClick={() => unlink(row)} disabled={isRunning}
                               style={{ ...btn(false, true), fontSize: 12 }}>
                         Unlink
                       </button>

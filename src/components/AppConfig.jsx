@@ -287,6 +287,7 @@ export default function AppConfig() {
           )}
           <button
             onClick={handleReset}
+            data-tip="Put all stage and phase names and colours back to the defaults"
             style={{
               background: "none", border: "1px solid var(--cardBorder)", borderRadius: 7,
               padding: "7px 14px", fontSize: 12, color: "var(--textMuted)", cursor: "pointer", fontFamily: "inherit",
@@ -370,7 +371,7 @@ export default function AppConfig() {
           <div style={{ marginTop: 24, paddingTop: 16, borderTop: "1px solid var(--cardBorder)" }}>
             <div style={{ fontSize: 13, fontWeight: 700 }}>Start stage tracking for existing records</div>
             <p style={{ color: "var(--textMuted)", fontSize: 12, lineHeight: 1.5 }}>Vanta cannot recover earlier stage dates. This records each current stage as a baseline today; later moves are timestamped automatically.</p>
-            <button onClick={async () => { const result = await initializeHistory({}); setHistoryMessage(`Tracking started for ${result.initialized} existing records.`); }} style={{ background: O, color: "white", border: 0, borderRadius: 7, padding: "8px 12px", cursor: "pointer", fontFamily: "inherit", fontWeight: 700 }}>Initialize stage history</button>
+            <button data-tip="Create the first history entry for records that have none yet" onClick={async () => { const ok = await confirmDialog({ title: "Initialize stage history?", message: "A starting stage-history entry is created for every existing record that has none. It cannot be undone.", confirmLabel: "Initialize" }); if (!ok) return; const result = await initializeHistory({}); setHistoryMessage(`Tracking started for ${result.initialized} existing records.`); }} style={{ background: O, color: "white", border: 0, borderRadius: 7, padding: "8px 12px", cursor: "pointer", fontFamily: "inherit", fontWeight: 700 }}>Initialize stage history</button>
             {historyMessage && <span style={{ color: "var(--success)", fontSize: 12, marginLeft: 10 }}>{historyMessage}</span>}
           </div>
         </div>

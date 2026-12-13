@@ -16,6 +16,7 @@
 import React, { useState } from "react";
 import { fmt, callClaude } from "../utils.js";
 import { card, btn } from "../styles.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 // ── COMPONENT ──────────────────────────────────────────────────────────────────
 
@@ -92,7 +93,8 @@ Write in formal professional English. Be specific about initiative names. 3-4 se
       {/* ── Action buttons ── */}
       <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
         <button
-          onClick={generate}
+          data-tip={report ? "Write the report again with AI, replacing the one shown." : "Use AI to write this month's portfolio narrative."}
+          onClick={async () => { if (report && !(await confirmDialog({ title: "Regenerate the report?", message: "AI writes a new report and replaces the one on screen. This cannot be undone and uses AI credits.", confirmLabel: "Regenerate", tone: "danger" }))) return; generate(); }}
           disabled={loading}
           style={{ ...btn(true), fontSize: 14 }}
         >

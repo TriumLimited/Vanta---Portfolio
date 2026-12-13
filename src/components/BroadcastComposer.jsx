@@ -253,7 +253,7 @@ export default function BroadcastComposer({ isMobile }) {
         tone: "danger",
       });
       if (!ok) return;
-    }
+    } else if (!(await confirmDialog({ title: "Send a test email?", message: `A test copy of "${subject.trim()}" is emailed to ${testAddress} now. Other recipients are not contacted.`, confirmLabel: "Send test" }))) return;
 
     setSending(true);
     setBanner(null);
@@ -454,7 +454,7 @@ export default function BroadcastComposer({ isMobile }) {
                 onChange={(e) => setTestEmail(e.target.value)}
                 placeholder="your.name@trium.ng"
               />
-              <button type="button" disabled={sending || !testEmail.trim()} style={btn(false, false, true)} onClick={() => handleSend(testEmail.trim())}>
+              <button type="button" disabled={sending || !testEmail.trim()} style={btn(false, false, true)} data-tip="Email a test copy to just this address so you can check how it looks." onClick={() => handleSend(testEmail.trim())}>
                 Send test to this address
               </button>
             </div>
@@ -471,7 +471,7 @@ export default function BroadcastComposer({ isMobile }) {
             <button
               type="button"
               disabled={sending || bodyIsEmpty || !subject.trim() || roughCount === 0 || !approvedToSend}
-              title={approvedToSend ? "" : "Needs approval first"}
+              data-tip={approvedToSend ? "Email this approved broadcast to everyone you selected." : "Needs approval first"}
               style={{ ...btn(true), alignSelf: "flex-start", padding: "11px 26px" }}
               onClick={() => handleSend(null)}
             >

@@ -13,6 +13,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { guard } from "../../toast.js";
+import { confirmDialog } from "../ui/DialogHost.jsx";
 import StatusChip from "../StatusChip.jsx";
 import { periodLabel } from "../../../convex/reportPacksLib.ts";
 
@@ -158,7 +159,7 @@ export function MoreMenu({ items, label = "More actions" }) {
   if (!shown.length) return null;
   return (
     <div ref={ref} style={{ position: "relative" }}>
-      <button type="button" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+      <button type="button" aria-label={label} data-tip={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
         style={{ ...secondaryBtn, width: 36, padding: 0 }}>
         <Icon name="more_horiz" />
       </button>
@@ -166,7 +167,7 @@ export function MoreMenu({ items, label = "More actions" }) {
         <div role="menu" style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 300, minWidth: 230, ...hubCard,
           boxShadow: "0 10px 25px -5px rgba(15,23,42,0.12), 0 4px 10px -2px rgba(15,23,42,0.06)", padding: 4 }}>
           {shown.map((i) => (
-            <button key={i.label} type="button" role="menuitem" disabled={i.disabled}
+            <button key={i.label} type="button" role="menuitem" disabled={i.disabled} data-tip={i.tip}
               onClick={() => { setOpen(false); i.onClick?.(); }}
               style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: "9px 10px", borderRadius: 6, border: "none", background: "none", fontFamily: "inherit", fontSize: 13, textAlign: "left",
                 cursor: i.disabled ? "default" : "pointer", opacity: i.disabled ? 0.45 : 1, color: i.danger ? "var(--danger)" : "var(--text)" }}
@@ -327,17 +328,21 @@ export function useApprovalStep({ subjectType, subjectId, title, approval, canMa
     if (!canManage) return null;
     return {
       icon: "send", label: a?.status === "rejected" ? "Resubmit" : "Submit for approval",
-      run: guard("Submit for approval", async () => {
+      tip: "Send this to the approver chain for sign-off. Nothing is sent to recipients yet.",
+      run: async () => {
+        if (!(await confirmDialog({ title: `${a?.status === "rejected" ? "Resubmit" : "Submit"} "${title || "this item"}" for approval?`, message: "It goes to the approvers in your chain for review and is locked from edits while it is in review. Nothing is sent to recipients until it is approved.", confirmLabel: a?.status === "rejected" ? "Resubmit" : "Submit for approval" }))) return;
+        guard("Submit for approval", async () => {
         const id = a?._id ?? await create({ subjectType, subjectId: String(subjectId), title });
         await submit({ approvalId: id });
-      }, "Submitted for approval"),
+      }, "Submitted for approval")();
+      },
     };
   }
   if (a.status === "in_review" && a.awaitingMe) {
-    return { icon: "check_circle", label: "Approve", run: guard("Approve", () => decide({ approvalId: a._id, decision: "approve" }), "Approved") };
+    return { icon: "check_circle", label: "Approve", tip: "Approve this item and move it to the next step in the approval chain.", run: async () => { if (!(await confirmDialog({ title: `Approve "${title || "this item"}"?`, message: "Your approval is recorded and the item moves to the next approver, or is released for sending or scheduling if you are the last. This cannot be undone from here.", confirmLabel: "Approve", tone: "success" }))) return; guard("Approve", () => decide({ approvalId: a._id, decision: "approve" }), "Approved")(); } };
   }
   if (a.status === "in_review") {
-    return { icon: "hourglass_top", label: "Awaiting approver", disabled: true, title: `Waiting on ${a.currentApprover === "*" ? "any approver" : a.currentApprover}` };
+    return { icon: "hourglass_top", label: "Awaiting approver", disabled: true, tip: `Waiting on ${a.currentApprover === "*" ? "any approver" : a.currentApprover}` };
   }
   return null;
 }

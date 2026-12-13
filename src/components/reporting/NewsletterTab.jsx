@@ -157,7 +157,7 @@ function Workspace({ row, editable, recipient, setRecipient, wide }) {
             <span style={eyebrow}>Headline</span>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <Button kind="ghost" icon={showPreview ? "chevron_right" : "visibility"} onClick={() => setShowPreview((v) => !v)}
-              title={showPreview ? "Hide preview" : "Show preview"}>{showPreview ? "Hide preview" : "Preview"}</Button>
+              data-tip="Show or hide the live preview next to the editor.">{showPreview ? "Hide preview" : "Preview"}</Button>
             <span style={{ fontSize: 11.5, color: saveState === "error" ? "var(--danger, #c0392b)" : "var(--textMuted)" }}>
               {saveState === "saving" ? "Saving…" : saveState === "saved" ? "All changes saved" : saveState === "error" ? "Save failed" : editable ? "" : "Read only"}
             </span>
@@ -173,9 +173,9 @@ function Workspace({ row, editable, recipient, setRecipient, wide }) {
                   placeholder={`Section ${i + 1} heading`} onChange={(e) => patchSection(i, { title: e.target.value })} />
                 {editable && (
                   <div style={{ display: "flex", gap: 2 }}>
-                    <Button kind="ghost" icon="arrow_upward" title="Move up" disabled={i === 0} onClick={() => moveSection(i, -1)} />
-                    <Button kind="ghost" icon="arrow_downward" title="Move down" disabled={i === sections.length - 1} onClick={() => moveSection(i, 1)} />
-                    <Button kind="ghost" icon="delete" title="Remove section" onClick={() => removeSection(i)} />
+                    <Button kind="ghost" icon="arrow_upward" data-tip="Move this section up" disabled={i === 0} onClick={() => moveSection(i, -1)} />
+                    <Button kind="ghost" icon="arrow_downward" data-tip="Move this section down" disabled={i === sections.length - 1} onClick={() => moveSection(i, 1)} />
+                    <Button kind="ghost" icon="delete" data-tip="Remove this section from the newsletter." onClick={async () => { if (!(await confirmDialog({ title: `Remove section "${s.title || i + 1}"?`, message: "The section and its text are removed from this newsletter. This autosaves, so it cannot be undone.", confirmLabel: "Remove section", tone: "danger" }))) return; removeSection(i); }} />
                   </div>
                 )}
               </div>
@@ -259,7 +259,7 @@ function TemplatePanel({ value, onChange }) {
   const current = templateName(value);
   return (
     <div style={{ ...hubCard, padding: 14, minWidth: 0, display: "grid", gap: open ? 12 : 0 }}>
-      <button type="button" onClick={() => setOpen((o) => !o)}
+      <button type="button" onClick={() => setOpen((o) => !o)} data-tip="Pick the visual template used for this newsletter's email."
         style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", width: "100%" }}>
         <Icon name="dashboard_customize" size={16} style={{ color: "var(--textMuted)" }} />
         <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>Template</span>
@@ -332,7 +332,7 @@ function RecipientsPanel({ row, editable }) {
           {list.map((e) => (
             <span key={e} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 6px 4px 10px", borderRadius: 14, background: "var(--inputBg)", border: "1px solid var(--cardBorder)", fontSize: 12.5, color: "var(--text)" }}>
               {e}
-              {editable && <button type="button" onClick={() => remove(e)} title="Remove" style={{ border: "none", background: "none", cursor: "pointer", color: "var(--textMuted)", display: "flex", padding: 0 }}><Icon name="close" size={14} /></button>}
+              {editable && <button type="button" onClick={() => remove(e)} data-tip="Remove this recipient (save to apply)" style={{ border: "none", background: "none", cursor: "pointer", color: "var(--textMuted)", display: "flex", padding: 0 }}><Icon name="close" size={14} /></button>}
             </span>
           ))}
         </div>
@@ -393,7 +393,7 @@ function TeamSection({ row, onAdd, onRemove, canManage }) {
         <div key={e} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}>
           <Icon name="person_outline" size={18} style={{ color: "var(--textMuted)" }} />
           <span style={{ flex: 1, color: "var(--text)" }}>{e}</span>
-          {canManage && <Button kind="ghost" icon="close" onClick={async () => { try { await onRemove({ id: row._id, email: e }); toastSuccess("Removed"); } catch (err) { toastError("Could not remove", friendlyError(err)); } }}>Remove</Button>}
+          {canManage && <Button kind="ghost" icon="close" data-tip="Remove this person's access to the report." onClick={async () => { if (!(await confirmDialog({ title: `Remove ${e}?`, message: "They will no longer be able to see or work on this report. You can invite them again later.", confirmLabel: "Remove access", tone: "danger" }))) return; try { await onRemove({ id: row._id, email: e }); toastSuccess("Removed"); } catch (err) { toastError("Could not remove", friendlyError(err)); } }}>Remove</Button>}
         </div>
       ))}
       {canManage && (
@@ -466,6 +466,7 @@ export default function NewsletterTab({ period, canManage, canExport }) {
   const editable = canManage && row?.status !== "sent";
 
   const doBuild = async () => {
+    if (!(await confirmDialog({ title: "Build one newsletter per company?", message: `This creates a draft newsletter for each portfolio company for ${periodLabel(period)}. Nothing is sent; each still needs approval.`, confirmLabel: "Build newsletters" }))) return;
     setBusy(true);
     try { const r = await build({ period }); toastSuccess(`Built ${r.built} newsletter(s)`); }
     catch (err) { toastError("Could not build", friendlyError(err)); }
@@ -518,8 +519,8 @@ export default function NewsletterTab({ period, canManage, canExport }) {
       hint="Compose one from the files, documents and links you gathered in the repository."
       action={canManage ? (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-          <Button kind="primary" icon="auto_awesome" onClick={() => setComposing(true)}>Compose from repository</Button>
-          <Button kind="secondary" icon="add" onClick={() => setShowCreate(true)}>Blank newsletter</Button>
+          <Button kind="primary" icon="auto_awesome" data-tip="Draft a newsletter with AI from the files in your repository." onClick={() => setComposing(true)}>Compose from repository</Button>
+          <Button kind="secondary" icon="add" data-tip="Start an empty newsletter and write it yourself." onClick={() => setShowCreate(true)}>Blank newsletter</Button>
           {showCreate && (
             <div style={{ width: "100%", display: "flex", gap: 8, marginTop: 8 }}>
               <input style={{ ...field, flex: 1 }} placeholder="Newsletter title or topic…" value={newTitle} onChange={(e) => setNewTitle(e.target.value)}
@@ -553,21 +554,21 @@ export default function NewsletterTab({ period, canManage, canExport }) {
             const needsRecipients = step.icon === "send" && !row.recipients?.length;
             return <Button kind={approved ? "secondary" : "primary"} icon={step.icon} onClick={step.run}
               disabled={step.disabled || needsRecipients}
-              title={needsRecipients ? "Add recipients (⋯ → Recipients) before requesting approval" : step.title}>{step.label}</Button>;
+              data-tip={needsRecipients ? "Add recipients (⋯ → Recipients) before requesting approval" : step.tip}>{step.label}</Button>;
           })()}
           {approved && canExport && row.status !== "sent" && (
             <Button kind="primary" icon="send" onClick={() => sendIt(row._id, title, row.recipients?.length ?? 0)} disabled={!row.recipients?.length}
-              title={row.recipients?.length ? "" : "Add recipients first"}>Send now</Button>
+              data-tip={row.recipients?.length ? "Email this approved newsletter to its recipients now." : "Add recipients first"}>Send now</Button>
           )}
-          {canManage && <Button kind="primary" icon="auto_awesome" onClick={() => setComposing(true)}>Compose</Button>}
+          {canManage && <Button kind="primary" icon="auto_awesome" data-tip="Draft a new newsletter with AI from the files in your repository." onClick={() => setComposing(true)}>Compose</Button>}
           <MoreMenu items={[
-            { icon: "group", label: "Team", onClick: () => setDrawer("team") },
-            { icon: "mail", label: "Recipients", onClick: () => setDrawer("recipients") },
-            { icon: "outbox", label: "Send log", onClick: () => setDrawer("sendlog") },
-            { icon: "event_upcoming", label: "Schedule info", onClick: () => setDrawer("schedule") },
-            { icon: "sync_alt", label: "Transfer to…", onClick: () => setTransferOpen(true), hidden: !canManage || row?.status === "sent" },
-            { icon: "add", label: "Blank newsletter", onClick: () => setShowCreate(true), hidden: !canManage },
-            { icon: "groups", label: "Build one per company", onClick: doBuild, hidden: !canManage, disabled: busy },
+            { icon: "group", label: "Team", tip: "Invite colleagues to view or edit this newsletter.", onClick: () => setDrawer("team") },
+            { icon: "mail", label: "Recipients", tip: "Choose who receives this newsletter. Approvers sign off on this list.", onClick: () => setDrawer("recipients") },
+            { icon: "outbox", label: "Send log", tip: "See who this newsletter was sent to and any failures.", onClick: () => setDrawer("sendlog") },
+            { icon: "event_upcoming", label: "Schedule info", tip: "See when this newsletter is due and scheduled to go out.", onClick: () => setDrawer("schedule") },
+            { icon: "sync_alt", label: "Transfer to…", tip: "Use AI to turn this newsletter into an MPR or board pack draft.", onClick: () => setTransferOpen(true), hidden: !canManage || row?.status === "sent" },
+            { icon: "add", label: "Blank newsletter", tip: "Start an empty newsletter and write it yourself.", onClick: () => setShowCreate(true), hidden: !canManage },
+            { icon: "groups", label: "Build one per company", tip: "Create a draft newsletter for every portfolio company this period.", onClick: doBuild, hidden: !canManage, disabled: busy },
             { icon: "delete", label: "Delete this newsletter", danger: true, hidden: !canManage || row?.status === "sent",
               onClick: async () => { if (await confirmDialog({ title: "Delete newsletter", message: `Delete the ${row.title || row.content?.ventureName} newsletter?`, confirmLabel: "Delete", tone: "danger" })) guard("Delete", () => removeNewsletter({ id: row._id }), "Deleted")(); } },
           ]} />

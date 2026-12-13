@@ -73,7 +73,7 @@ function SendControl({ subjectType, subjectId, title, status, recipientCount, ca
       ) : canExport && (
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <button type="button" style={btn(true)} disabled={!approved || busy || !recipientCount} onClick={doSend}
-            title={approved ? "" : "Needs approval before it can be sent"}>
+            data-tip={approved ? "Email this approved item to its recipients now." : "Needs approval before it can be sent"}>
             <Icon name="send" /> {busy ? "Sending…" : "Send now"}
           </button>
           <span style={{ fontSize: 12, color: "var(--textMuted)" }}>
@@ -281,7 +281,8 @@ function DraftsTab({ canManage, canExport }) {
       <div style={{ ...card, padding: 18, display: "flex", gap: 12, alignItems: "end", flexWrap: "wrap" }}>
         <div style={{ minWidth: 180 }}><div style={lbl}>Period</div><input type="month" style={IS} value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Period" /></div>
         {canManage && (
-          <button type="button" style={btn(true)} onClick={async () => {
+          <button type="button" style={btn(true)} data-tip="Create or refresh an LP report draft for each active profile this period." onClick={async () => {
+            if (!(await confirmDialog({ title: `Build LP report drafts for ${periodLabel(period)}?`, message: "A draft is created from each active LP profile using validated figures. Existing unsent drafts for the period may be refreshed. Nothing is sent.", confirmLabel: "Build drafts" }))) return;
             try { const r = await build({ period }); toastSuccess(`Built ${r.built} draft(s)`, r.skipped ? `${r.skipped} skipped (already sent or missing investor)` : undefined); }
             catch (err) { toastError("Could not build drafts", friendlyError(err)); }
           }}><Icon name="build" /> Build drafts from profiles</button>
@@ -365,7 +366,8 @@ function NewslettersTab({ canManage, canExport }) {
       <div style={{ ...card, padding: 18, display: "flex", gap: 12, alignItems: "end", flexWrap: "wrap" }}>
         <div style={{ minWidth: 180 }}><div style={lbl}>Period</div><input type="month" style={IS} value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Period" /></div>
         {canManage && (
-          <button type="button" style={btn(true)} onClick={async () => {
+          <button type="button" style={btn(true)} data-tip="Create a draft newsletter for each portfolio company this period." onClick={async () => {
+            if (!(await confirmDialog({ title: `Build newsletters for ${periodLabel(period)}?`, message: "A draft newsletter is created for each portfolio company. Nothing is sent; each still needs approval.", confirmLabel: "Build newsletters" }))) return;
             try { const r = await build({ period }); toastSuccess(`Built ${r.built} newsletter(s)`); }
             catch (err) { toastError("Could not build newsletters", friendlyError(err)); }
           }}><Icon name="newspaper" /> Build this month's newsletters</button>

@@ -160,7 +160,7 @@ export default function EmailHistoryView({ isMobile }) {
                       <tr
                         style={{ borderTop: "1px solid var(--cardBorder)", cursor: r.error ? "pointer" : "default" }}
                         onClick={() => r.error && setExpanded(open ? null : r.id)}
-                        title={r.error ? "Click to see the error" : undefined}
+                        data-tip={r.error ? "Click to see the error" : undefined}
                       >
                         <td style={{ padding: "10px 16px", fontWeight: 600, whiteSpace: "nowrap" }}>{r.to || "—"}</td>
                         <td style={{ padding: "10px 16px", maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.subject}</td>

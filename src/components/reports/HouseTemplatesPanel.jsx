@@ -26,6 +26,7 @@ function AiTemplateGenerator({ reportType, styleGuide, onGenerated }) {
 
   const run = async () => {
     if (!prompt.trim()) return;
+    if (!(await confirmDialog({ title: "Generate a template with AI?", message: "AI will draft template content from your prompt and fill the editor with it, replacing unsaved changes there. This uses AI credits.", confirmLabel: "Generate" }))) return;
     setBusy(true);
     try {
       const result = await generate({ reportType, prompt: prompt.trim(), existingStyleGuide: styleGuide || undefined });
@@ -40,7 +41,7 @@ function AiTemplateGenerator({ reportType, styleGuide, onGenerated }) {
 
   if (!open) {
     return (
-      <button type="button" style={btn(false, false, true)} onClick={() => setOpen(true)}>
+      <button type="button" style={btn(false, false, true)} data-tip="Describe the template you want and AI will draft its sections and style." onClick={() => setOpen(true)}>
         <Icon name="auto_awesome" /> Generate with AI
       </button>
     );
@@ -222,7 +223,7 @@ function VersionEditor({ row, canManage }) {
       {canManage && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {editable && <button type="button" style={btn(true)} onClick={save}><Icon name="save" /> Save draft</button>}
-          {row.status !== "active" && <button type="button" style={btn()} onClick={doActivate}><Icon name="published_with_changes" /> Activate</button>}
+          {row.status !== "active" && <button type="button" style={btn()} data-tip="Make this the template all new reports of this type use." onClick={doActivate}><Icon name="published_with_changes" /> Activate</button>}
           {row.status === "active" && (
             <button type="button" style={btn(false, false, true)} onClick={async () => {
               if (!(await confirmDialog({ title: "Retire version", message: "With no active version, new reports use the built-in default template.", confirmLabel: "Retire" }))) return;
@@ -230,7 +231,7 @@ function VersionEditor({ row, canManage }) {
             }}>Retire</button>
           )}
           {!editable && (
-            <button type="button" style={btn(false, false, true)} onClick={async () => {
+            <button type="button" style={btn(false, false, true)} data-tip="Copy this version into a new editable draft." onClick={async () => {
               try { const r = await createDraft({ reportType: row.reportType, fromId: row._id }); toastSuccess(`Draft v${r.version} created`); }
               catch (err) { toastError("Could not create draft", friendlyError(err)); }
             }}><Icon name="content_copy" /> New draft from this version</button>
@@ -263,7 +264,8 @@ function RatingsList({ reportType, canManage }) {
             {r.promotedAt
               ? <span style={{ fontSize: 11, color: "var(--success)" }}>Promoted to v{r.promotedToVersion}</span>
               : r.correction && canManage && (
-                <button type="button" style={btn(false, false, true)} onClick={async () => {
+                <button type="button" style={btn(false, false, true)} data-tip="Add this correction to the draft template as a style example for the AI." onClick={async () => {
+                  if (!(await confirmDialog({ title: "Promote this correction to an example?", message: "It is added to the draft template as an example the AI follows for new reports of this type.", confirmLabel: "Promote" }))) return;
                   try { const x = await promote({ ratingId: r._id }); toastSuccess(`Added to draft v${x.version}`); }
                   catch (err) { toastError("Could not promote", friendlyError(err)); }
                 }}><Icon name="upgrade" /> Promote correction to example</button>

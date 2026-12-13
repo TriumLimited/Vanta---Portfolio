@@ -125,11 +125,11 @@ function BlockEditor({ block, onChange, onRemove, onMove, isFirst, isLast, asset
                   style={{ ...btn(false, false, true), padding: "3px 8px", fontSize: 12, opacity: isFirst ? 0.4 : 1 }}>↑</button>
           <button title="Move down" disabled={isLast} onClick={() => onMove(1)}
                   style={{ ...btn(false, false, true), padding: "3px 8px", fontSize: 12, opacity: isLast ? 0.4 : 1 }}>↓</button>
-          <button title={block.hidden ? "Show" : "Hide"} onClick={() => set({ hidden: !block.hidden })}
+          <button data-tip={block.hidden ? "Include this block in the report again." : "Keep this block but leave it out of the report."} onClick={() => set({ hidden: !block.hidden })}
                   style={{ ...btn(false, false, true), padding: "3px 8px", fontSize: 11.5 }}>
             {block.hidden ? "Show" : "Hide"}
           </button>
-          <button onClick={onRemove}
+          <button data-tip="Delete this block from the report." onClick={async () => { if (!(await confirmDialog({ title: `Remove this ${block.type} block?`, message: "The block and its content are removed from the report on screen. It is only saved when you press Save.", confirmLabel: "Remove block", tone: "danger" }))) return; onRemove(); }}
                   style={{ ...btn(false, false, true), padding: "3px 8px", fontSize: 11.5, color: "var(--danger)" }}>Remove</button>
         </div>
       </div>
@@ -478,12 +478,12 @@ export default function ReportBuilder({ reportId, onBack, isMobile, dark }) {
             {mode === "edit" ? "Preview" : "Edit"}
           </button>
           <button style={{ ...btn(false, false, true), fontSize: 13 }} disabled={condensing} onClick={condense}
-                  title="Let the AI restructure this into a single page">
+                  data-tip="Let the AI restructure this report into a single page.">
             {condensing ? "Condensing…" : "Make one-pager"}
           </button>
           <button style={{ ...btn(false, false, true), fontSize: 13 }} onClick={printReport}>Download PDF</button>
           <button style={{ ...btn(false, false, true), fontSize: 13 }} onClick={() => persist()}>Save</button>
-          <button style={{ ...btn(true), fontSize: 13 }} onClick={() => setShowSend(true)}>Send to LPs</button>
+          <button style={{ ...btn(true), fontSize: 13 }} data-tip="Choose recipients and request approval to send this report to LPs." onClick={() => setShowSend(true)}>Send to LPs</button>
         </div>
       </div>
 
@@ -700,7 +700,7 @@ export default function ReportBuilder({ reportId, onBack, isMobile, dark }) {
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 14 }}>
               <button style={btn(false)} onClick={() => setShowSend(false)} disabled={sending}>Cancel</button>
               <button style={btn(true)} onClick={send} disabled={sending || recipients.length === 0 || unsaved || !approvedToSend}
-                      title={approvedToSend ? "" : "Needs approval first"}>
+                      data-tip={approvedToSend ? "Email this approved report to the recipients." : "Needs approval first"}>
                 {sending ? "Sending…" : approvedToSend ? "Send report" : "Send (needs approval)"}
               </button>
             </div>

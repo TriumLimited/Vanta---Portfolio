@@ -163,13 +163,13 @@ export default function PackTab({ type, period, canManage, canExport }) {
   const versions = (packs ?? []).slice(0, 24);
   const menu = (
     <MoreMenu items={[
-      { icon: "auto_awesome", label: "Compose new version", onClick: () => setComposing(true), hidden: !canManage || !current },
-      { icon: "group", label: "Team", onClick: () => setTeamOpen(true), hidden: !current },
-      { icon: "edit_document", label: "Full editor (ratings, comments)", onClick: () => setFullEditor(true), hidden: !current },
-      { icon: "sync_alt", label: "Transfer to…", onClick: () => setTransferOpen(true), hidden: !canManage || !current },
+      { icon: "auto_awesome", label: "Compose new version", tip: "Draft another version with AI. Earlier versions are kept.", onClick: () => setComposing(true), hidden: !canManage || !current },
+      { icon: "group", label: "Team", tip: "Invite colleagues to view or edit this pack.", onClick: () => setTeamOpen(true), hidden: !current },
+      { icon: "edit_document", label: "Full editor (ratings, comments)", tip: "Open the full slide editor with ratings and comments.", onClick: () => setFullEditor(true), hidden: !current },
+      { icon: "sync_alt", label: "Transfer to…", tip: "Use AI to turn this pack into a newsletter, MPR or board pack draft.", onClick: () => setTransferOpen(true), hidden: !canManage || !current },
       { icon: "history", label: showVersions ? "Hide versions" : "Versions", onClick: () => setShowVersions((v) => !v), hidden: !versions.length },
-      { icon: "verified", label: "Mark final", onClick: doFinalize, hidden: !canManage || !current || current.status === "final", disabled: !signedOff },
-      { icon: "style", label: "House template", onClick: () => navigate("/reporting/settings?tab=templates") },
+      { icon: "verified", label: "Mark final", tip: "Lock this pack so it can no longer be edited. Needs sign-off first.", onClick: doFinalize, hidden: !canManage || !current || current.status === "final", disabled: !signedOff },
+      { icon: "style", label: "House template", tip: "Open settings to manage the template new packs use.", onClick: () => navigate("/reporting/settings?tab=templates") },
       { icon: "delete", label: "Delete draft", onClick: doRemove, danger: true, hidden: !canManage || !current || current.status === "final" },
     ]} />
   );
@@ -179,20 +179,20 @@ export default function PackTab({ type, period, canManage, canExport }) {
       <Toolbar
         left={<>
           <ReportStatus status={status} />
-          <span title="Packs are never emailed from Vanta" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--textMuted)", border: "1px solid var(--cardBorder)", borderRadius: 999, height: 24, padding: "0 10px" }}>
+          <span data-tip="Packs are never emailed from Vanta. Download the PPTX and share it yourself." style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--textMuted)", border: "1px solid var(--cardBorder)", borderRadius: 999, height: 24, padding: "0 10px" }}>
             <Icon name="lock" size={14} /> Download only
           </span>
           {current && <span style={{ fontSize: 12.5, color: "var(--textMuted)" }}>{current.slideCount} slides · v{current.templateVersion ?? "—"}</span>}
         </>}
         right={<>
-          {canManage && <Button kind="primary" icon="auto_awesome" onClick={() => setComposing(true)}>Compose</Button>}
+          {canManage && <Button kind="primary" icon="auto_awesome" data-tip="Draft this pack with AI from the files in your repository." onClick={() => setComposing(true)}>Compose</Button>}
           {current && canManage && current.status !== "final" && (
-            <Button icon={customize ? "close" : "edit_note"} onClick={() => setCustomize((c) => !c)} aria-pressed={customize}>
+            <Button icon={customize ? "close" : "edit_note"} data-tip="Choose which sections and slides appear in this pack." onClick={() => setCustomize((c) => !c)} aria-pressed={customize}>
               {customize ? "Done" : "Customize"}
             </Button>
           )}
-          {current && step && <Button icon={step.icon} onClick={step.run} disabled={step.disabled} title={step.title}>{step.label}</Button>}
-          {current && canExport && <Button kind="primary" icon="download" onClick={download} disabled={busy || !pack}>{busy ? "Working…" : "Download PPTX"}</Button>}
+          {current && step && <Button icon={step.icon} onClick={step.run} disabled={step.disabled} data-tip={step.tip}>{step.label}</Button>}
+          {current && canExport && <Button kind="primary" icon="download" data-tip="Build the PowerPoint file and download it." onClick={download} disabled={busy || !pack}>{busy ? "Working…" : "Download PPTX"}</Button>}
           {menu}
         </>}
       />
@@ -215,7 +215,7 @@ export default function PackTab({ type, period, canManage, canExport }) {
       ) : !current ? (
         <Empty icon={type === "board" ? "co_present" : "summarize"} text={`No ${LABEL[type]} for ${periodLabel(period)}`}
           hint="Compose one from the files, documents and links you gathered in the repository."
-          action={canManage ? <Button kind="primary" icon="auto_awesome" onClick={() => setComposing(true)}>Compose from repository</Button> : null} />
+          action={canManage ? <Button kind="primary" icon="auto_awesome" data-tip="Draft this pack with AI from the files in your repository." onClick={() => setComposing(true)}>Compose from repository</Button> : null} />
       ) : pack === undefined ? (
         <div style={{ ...hubCard, padding: 40, textAlign: "center", color: "var(--textMuted)" }}>Loading preview…</div>
       ) : pack && (

@@ -6,6 +6,7 @@
 
 import React, { useState, useMemo } from "react";
 import { useAction, useQuery } from "convex/react";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import { api } from "../../convex/_generated/api";
 import { roleHasPermission } from "../../convex/permissionCatalog";
 import { btn, card, cardSm, IS, lbl, statCard } from "../styles.js";
@@ -57,6 +58,12 @@ export default function BenchmarksView({ portfolio = [], isMobile = false }) {
   }, [datasets, sectorFilter, search]);
 
   const handleScan = async () => {
+    const ok = await confirmDialog({
+      title: "Run a general benchmark scan?",
+      message: "This starts an AI-powered web scan for benchmark data and uses paid AI credits. It cannot be cancelled once started.",
+      confirmLabel: "Run scan",
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       const sectorList = sectors.split(",").map((s) => s.trim()).filter(Boolean);
@@ -67,6 +74,12 @@ export default function BenchmarksView({ portfolio = [], isMobile = false }) {
   };
 
   const handleStdMetrics = async () => {
+    const ok = await confirmDialog({
+      title: "Scan StandardMetrics.io?",
+      message: "This starts a scan of StandardMetrics.io for benchmark data and may use paid AI credits. It cannot be cancelled once started.",
+      confirmLabel: "Run scan",
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       const sectorList = sectors.split(",").map((s) => s.trim()).filter(Boolean);
@@ -119,11 +132,11 @@ export default function BenchmarksView({ portfolio = [], isMobile = false }) {
                   <input value={sectors} onChange={(e) => setSectors(e.target.value)}
                     placeholder="e.g. Fintech, Healthtech" style={{ ...IS, width: "100%" }} />
                 </div>
-                <button onClick={handleScan} disabled={busy} style={{ ...btn(true), padding: "10px 16px" }}>
+                <button onClick={handleScan} disabled={busy} data-tip="AI web scan for benchmark data; uses AI credits" style={{ ...btn(true), padding: "10px 16px" }}>
                   <span className="material-symbols-outlined" style={{ fontSize: 18, verticalAlign: "middle", marginRight: 6 }}>search</span>
                   General scan
                 </button>
-                <button onClick={handleStdMetrics} disabled={busy} style={{ ...btn(), padding: "10px 16px" }}>
+                <button onClick={handleStdMetrics} disabled={busy} data-tip="Pull benchmark data from StandardMetrics.io" style={{ ...btn(), padding: "10px 16px" }}>
                   <span className="material-symbols-outlined" style={{ fontSize: 18, verticalAlign: "middle", marginRight: 6 }}>leaderboard</span>
                   StandardMetrics.io
                 </button>
@@ -280,11 +293,11 @@ export default function BenchmarksView({ portfolio = [], isMobile = false }) {
                   <input value={sectors} onChange={(e) => setSectors(e.target.value)}
                     placeholder="e.g. Fintech, Healthtech" style={{ ...IS, width: "100%" }} />
                 </div>
-                <button onClick={handleScan} disabled={busy} style={{ ...btn(true), padding: "10px 16px" }}>
+                <button onClick={handleScan} disabled={busy} data-tip="AI web scan for benchmark data; uses AI credits" style={{ ...btn(true), padding: "10px 16px" }}>
                   <span className="material-symbols-outlined" style={{ fontSize: 18, verticalAlign: "middle", marginRight: 6 }}>search</span>
                   General scan
                 </button>
-                <button onClick={handleStdMetrics} disabled={busy} style={{ ...btn(), padding: "10px 16px" }}>
+                <button onClick={handleStdMetrics} disabled={busy} data-tip="Pull benchmark data from StandardMetrics.io" style={{ ...btn(), padding: "10px 16px" }}>
                   <span className="material-symbols-outlined" style={{ fontSize: 18, verticalAlign: "middle", marginRight: 6 }}>leaderboard</span>
                   StandardMetrics.io
                 </button>

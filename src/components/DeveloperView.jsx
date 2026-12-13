@@ -198,7 +198,7 @@ function Keys({ keys }) {
             </div>
           </div>
         </div>
-        <button type="submit" style={{ ...btn(true), marginTop: 16 }} disabled={busy || !name.trim() || !scopes.length}>
+        <button type="submit" data-tip="Generates a new API key with the selected scopes" style={{ ...btn(true), marginTop: 16 }} disabled={busy || !name.trim() || !scopes.length}>
           {busy ? "Creating…" : "Create key"}
         </button>
       </form>
@@ -238,7 +238,7 @@ function Keys({ keys }) {
                     <td style={{ padding: "12px 16px", textAlign: "right" }}>
                       {!dead && (
                         <button style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12 }}
-                                onClick={() => revoke(k)}>Revoke</button>
+                                data-tip="Stops this API key working immediately" onClick={() => revoke(k)}>Revoke</button>
                       )}
                     </td>
                   </tr>

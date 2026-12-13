@@ -527,7 +527,7 @@ function ActivityDashboard() {
           <button
             onClick={() => exportAuditCSV(filteredRecords, "Vanta_Audit_Export")}
             style={{ ...btn(false), fontSize: 12.5, padding: "7px 14px", display: "inline-flex", alignItems: "center", gap: 6 }}
-            title="Download CSV audit log of currently filtered events"
+            data-tip="Download a CSV of the events currently shown"
           >
             <MIcon name="download" size={16} /> Export Audit Log (CSV)
           </button>
@@ -685,6 +685,7 @@ function ActivityDashboard() {
                     setTimeRange("all");
                     setSearchQuery("");
                   }}
+                  data-tip="Reset every filter and show all activity"
                   style={{ background: "none", border: "none", color: "var(--danger)", fontSize: 11, cursor: "pointer", fontWeight: 700, textDecoration: "underline" }}
                 >
                   Clear all
@@ -1265,6 +1266,7 @@ function ActivityDashboard() {
                             setSelectedUserEmail(u.email);
                             setActiveTab("users");
                           }}
+                          data-tip="See every action this person has taken"
                           style={{ ...btn(false, false, true), fontSize: 11.5, padding: "4px 10px" }}
                         >
                           Audit History →
@@ -1358,6 +1360,7 @@ function ActivityDashboard() {
                   setActiveTab("feed");
                   setInspectedEvent(null);
                 }}
+                data-tip="Show only this person's actions in the activity feed"
                 style={{ ...btn(false), width: "100%", fontSize: 13 }}
               >
                 Filter All Activity by {inspectedEvent.email}

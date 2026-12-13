@@ -249,7 +249,17 @@ function GateReviewModal({ item, fromIdx, context, onConfirm, onClose, onNavigat
           <button
             style={{ ...btn(true), opacity: allChecked ? 1 : 0.45, cursor: allChecked ? "pointer" : "not-allowed" }}
             disabled={!allChecked}
-            onClick={() => onConfirm(note)}
+            data-tip="Records the gate decision and moves the initiative to the next stage."
+            onClick={async () => {
+              const ok = await confirmDialog({
+                title: `Pass Gate ${fromIdx}?`,
+                message: `"${item.name}" will advance to the next stage and the gate decision is recorded in the activity trail. It can be moved back afterwards.`,
+                confirmLabel: `Pass Gate ${fromIdx}`,
+                tone: "success",
+              });
+              if (!ok) return;
+              onConfirm(note);
+            }}
           >
             Pass Gate {fromIdx} →
           </button>
@@ -313,13 +323,13 @@ function PipelineCard({ item, idx, isEditor, onOpen, onForward, onBack }) {
         {isEditor && (item.phase || "").toLowerCase() !== "sunsetted" && (
           <div style={{ display: "flex", gap: 4, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
             {idx > 0 && (
-              <button title="Move back one stage" onClick={() => onBack(item, idx)}
+              <button data-tip="Moves this initiative back one stage (asks to confirm)." onClick={() => onBack(item, idx)}
                 style={{ background: "var(--inputBg)", border: "1px solid var(--inputBorder)", borderRadius: 6, width: 24, height: 24, cursor: "pointer", color: "var(--textMuted)", fontSize: 12, fontWeight: 700 }}>
                 ‹
               </button>
             )}
             {idx < EVO_STAGES.length - 1 && (
-              <button title={`Gate ${idx} review → ${EVO_STAGES[idx + 1].name}`} onClick={() => onForward(item, idx)}
+              <button data-tip={`Opens the Gate ${idx} review to advance this initiative to ${EVO_STAGES[idx + 1].name}.`} onClick={() => onForward(item, idx)}
                 style={{ background: "var(--accentBg)", border: "1px solid var(--accentBorder)", borderRadius: 6, width: 24, height: 24, cursor: "pointer", color: "var(--accent)", fontSize: 12, fontWeight: 700 }}>
                 ›
               </button>

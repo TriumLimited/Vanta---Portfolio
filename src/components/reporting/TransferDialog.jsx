@@ -10,6 +10,7 @@ import { useAction, useQuery } from "convex/react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import { toastError, toastSuccess, friendlyError } from "../../toast.js";
+import { confirmDialog } from "../ui/DialogHost.jsx";
 import { Icon } from "./ui.jsx";
 
 const TARGETS = [
@@ -31,6 +32,8 @@ export default function TransferDialog({ sourceType, sourceId, sourceLabel, peri
 
   const run = async () => {
     if (!target) return;
+    const tl = TARGETS.find((t) => t.id === target)?.label || target;
+    if (!(await confirmDialog({ title: `Transfer "${sourceLabel || "this report"}"?`, message: `AI will create a new ${tl} draft from this report (this uses AI credits). The original is not changed.`, confirmLabel: "Transfer" }))) return;
     setBusy(true);
     try {
       const r = await transfer({ sourceType, sourceId, targetType: target, ...(activeModel ? { model: activeModel } : {}) });
@@ -102,7 +105,7 @@ export default function TransferDialog({ sourceType, sourceId, sourceLabel, peri
             style={{ height: 36, padding: "0 14px", borderRadius: 8, border: "1px solid var(--cardBorder)", background: "var(--card)", color: "var(--text)", fontFamily: "inherit", fontSize: 13, fontWeight: 600, cursor: busy ? "default" : "pointer" }}>
             Cancel
           </button>
-          <button type="button" onClick={run} disabled={busy || !target}
+          <button type="button" onClick={run} disabled={busy || !target} data-tip="Uses AI to convert this report into the chosen format as a new draft."
             style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 36, padding: "0 16px", borderRadius: 8, border: "1px solid var(--text)", background: "var(--text)", color: "var(--bg)", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: busy || !target ? "default" : "pointer", opacity: !target ? 0.6 : 1 }}>
             <Icon name="sync_alt" size={16} /> {busy ? "Transferring…" : "Transfer"}
           </button>

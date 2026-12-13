@@ -14,6 +14,7 @@ import { btn, card, cardSm, IS, lbl, statCard } from "../styles.js";
 import { guard, toastSuccess } from "../toast.js";
 import StatusChip from "./StatusChip.jsx";
 import { Page, PageHead, TabPicker, Icon } from "./ui/Page.jsx";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 /* ── Constants ───────────────────────────────────────────────────────────── */
 
@@ -207,6 +208,12 @@ export default function ScouterView({ isMobile = false }) {
     return r;
   }, [queue, timeFilter, search]);
 
+  const ideaName = (id) => [...(queue || []), ...(duplicates || [])].find((i) => i._id === id)?.ideaName || "this idea";
+  const ask = (o) => confirmDialog(o);
+  const doMove = async (id) => { if (!(await ask({ title: `Send "${ideaName(id)}" to the main Idea Bank?`, message: "It will appear in the Idea Bank awaiting assessment. You can undo this from the Scouter or the Idea Bank.", confirmLabel: "Send to Idea Bank", tone: "success" }))) return false; return act(moveToAssessment({ id }), "Sent to the main Idea Bank"); };
+  const doUndo = async (id) => { if (!(await ask({ title: `Send "${ideaName(id)}" back to the Scouter?`, message: "It will be removed from the main Idea Bank and returned to the Scouter queue.", confirmLabel: "Send back" }))) return false; return act(undoMove({ id }), "Sent back to the Scouter"); };
+  const doDismiss = async (id) => { if (!(await ask({ title: `Dismiss "${ideaName(id)}"?`, message: "It will be removed from the Scouter queue and will not be sent to the Idea Bank.", confirmLabel: "Dismiss idea", tone: "danger" }))) return false; return act(dismissIdea({ id }), "Dismissed"); };
+  const doPromote = async (id) => { if (!(await ask({ title: `Promote "${ideaName(id)}" despite a failed screening?`, message: "It will be promoted even though the preliminary assessment failed.", confirmLabel: "Promote idea" }))) return false; return act(promoteIdea({ id }), "Promoted"); };
   const act = async (fn, msg) => { setBusy(true); try { await guard(fn); if (msg) toastSuccess(msg); } finally { setBusy(false); } };
 
   const countFor = (id) => id === "emerging" ? artStats?.emerging : id === "regulatory" ? artStats?.regulatory
@@ -223,11 +230,11 @@ export default function ScouterView({ isMobile = false }) {
         purpose="Scouts the web for Trium's venture pipeline, then screens what it finds into early ideas."
         actions={canManage && (
           <>
-            <button onClick={() => act(startBothGroups({}), "Scraping all routes")} disabled={busy}
+            <button onClick={async () => { if (!(await ask({ title: "Scrape all routes now?", message: "It will fetch every enabled source across all routes and save new articles. This uses scraping credits.", confirmLabel: "Scrape all" }))) return; act(startBothGroups({}), "Scraping all routes"); }} disabled={busy} data-tip="Scrapes every enabled source now and saves new articles"
               style={{ ...btn(), padding: "8px 14px", display: "inline-flex", alignItems: "center", gap: 6 }}>
               <Icon name="download" size={16} /> Scrape all
             </button>
-            <button onClick={() => act(screenArticles({ prompt: scoutPrompt || undefined }), "Screening articles")} disabled={busy}
+            <button onClick={async () => { if (!(await ask({ title: "Screen articles now?", message: "AI will read new articles and draft early venture ideas. This runs an AI job that costs money.", confirmLabel: "Screen articles" }))) return; act(screenArticles({ prompt: scoutPrompt || undefined }), "Screening articles"); }} disabled={busy} data-tip="Runs AI over new articles to draft preliminary venture ideas"
               style={{ ...btn(true), padding: "8px 16px", display: "inline-flex", alignItems: "center", gap: 6 }}>
               <Icon name="auto_awesome" size={16} /> Screen articles
             </button>
@@ -239,7 +246,7 @@ export default function ScouterView({ isMobile = false }) {
         onChange={(id) => { setTab(id); setSearch(""); setSectorFilter(null); setTimeFilter("all"); }} />
 
       {/* Tab content */}
-      {tab === "dashboard" && <DashboardTab artStats={artStats} ideaStats={ideaStatsQ} sourceCount={sourceCount} runs={runs} canManage={canManage} busy={busy} scoutPrompt={scoutPrompt} setScoutPrompt={setScoutPrompt} setTab={setTab} onScreen={() => act(screenArticles({ prompt: scoutPrompt || undefined }), "Screening")} />}
+      {tab === "dashboard" && <DashboardTab artStats={artStats} ideaStats={ideaStatsQ} sourceCount={sourceCount} runs={runs} canManage={canManage} busy={busy} scoutPrompt={scoutPrompt} setScoutPrompt={setScoutPrompt} setTab={setTab} onScreen={async () => { if (!(await ask({ title: "Screen articles now?", message: "AI will read new articles and draft early venture ideas. This runs an AI job that costs money.", confirmLabel: "Screen articles" }))) return false; return act(screenArticles({ prompt: scoutPrompt || undefined }), "Screening"); }} />}
 
       {(isArticleTab || isArchiveTab) && (
         <ArticlesPanel articles={filteredArticles} isArchive={isArchiveTab}
@@ -247,8 +254,8 @@ export default function ScouterView({ isMobile = false }) {
           sectorFilter={sectorFilter} setSectorFilter={setSectorFilter}
           search={search} setSearch={setSearch}
           canManage={canManage} busy={busy}
-          onArchive={(id) => act(archiveArticle({ id }), "Archived")}
-          onScrapeRoute={(g) => act(startScout({ group: g }), "Scraping " + g.replace(/_/g, " "))}
+          onArchive={async (id) => { if (!(await ask({ title: "Archive this article?", message: "It will move to the Archive tab and stop showing in the feed.", confirmLabel: "Archive" }))) return false; return act(archiveArticle({ id }), "Archived"); }}
+          onScrapeRoute={async (g) => { if (!(await ask({ title: `Scrape ${g.replace(/_/g, " ")} now?`, message: "It will fetch every enabled source in this route and save new articles. This uses scraping credits.", confirmLabel: "Scrape" }))) return false; return act(startScout({ group: g }), "Scraping " + g.replace(/_/g, " ")); }}
           routeKey={routeKey} />
       )}
 
@@ -256,21 +263,21 @@ export default function ScouterView({ isMobile = false }) {
         <IdeasPanel ideas={filteredIdeas} timeFilter={timeFilter} setTimeFilter={setTimeFilter}
           search={search} setSearch={setSearch}
           canManage={canManage} busy={busy}
-          onMove={(id) => act(moveToAssessment({ id }), "Sent to the main Idea Bank")}
-          onUndo={(id) => act(undoMove({ id }), "Sent back to the Scouter")}
-          onDismiss={(id) => act(dismissIdea({ id }), "Dismissed")}
-          onPromote={(id) => act(promoteIdea({ id }), "Promoted")}
+          onMove={doMove}
+          onUndo={doUndo}
+          onDismiss={doDismiss}
+          onPromote={doPromote}
           onSelectIdea={setSelectedIdea} ideaStats={ideaStatsQ} />
       )}
 
       {tab === "duplicates" && (
         <DuplicatesPanel duplicates={duplicates} canManage={canManage} busy={busy}
-          onClearDuplicate={(id) => act(clearDuplicate({ id }), "Duplicate flag removed")}
-          onDismiss={(id) => act(dismissIdea({ id }), "Dismissed")}
+          onClearDuplicate={async (id) => { if (!(await ask({ title: `Mark "${ideaName(id)}" as not a duplicate?`, message: "The duplicate flag will be removed and the idea returns to the normal queue.", confirmLabel: "Not a duplicate" }))) return false; return act(clearDuplicate({ id }), "Duplicate flag removed"); }}
+          onDismiss={doDismiss}
           onSelectIdea={setSelectedIdea} onCompare={setCompareIdea} />
       )}
 
-      {tab === "emails" && <EmailQueuePanel emailQueue={emailQueue} onSelectIdea={setSelectedIdea} canManage={canManage} busy={busy} onSendDigest={() => act(sendDigest({}), "Digest email sent")} onPreview={async () => { setBusy(true); try { const r = await previewDigest({}); setPreviewHtml(r.html); } catch (e) { alert(e.message || "Preview failed"); } finally { setBusy(false); } }} />}
+      {tab === "emails" && <EmailQueuePanel emailQueue={emailQueue} onSelectIdea={setSelectedIdea} canManage={canManage} busy={busy} onSendDigest={async () => { if (!(await ask({ title: "Send the digest email now?", message: "The digest will be emailed to its recipients immediately. This cannot be undone.", confirmLabel: "Send digest" }))) return false; return act(sendDigest({}), "Digest email sent"); }} onPreview={async () => { setBusy(true); try { const r = await previewDigest({}); setPreviewHtml(r.html); } catch (e) { alert(e.message || "Preview failed"); } finally { setBusy(false); } }} />}
 
       {tab === "runs" && <RunsPanel runs={runs} />}
 
@@ -284,10 +291,10 @@ export default function ScouterView({ isMobile = false }) {
       {selectedIdea && (
         <IdeaDetailModal idea={selectedIdea} onClose={() => setSelectedIdea(null)}
           canManage={canManage} busy={busy}
-          onMove={(id) => act(moveToAssessment({ id }), "Sent to the main Idea Bank")}
-          onUndo={(id) => act(undoMove({ id }), "Sent back to the Scouter")}
-          onDismiss={(id) => act(dismissIdea({ id }), "Dismissed")}
-          onPromote={(id) => act(promoteIdea({ id }), "Promoted")} />
+          onMove={doMove}
+          onUndo={doUndo}
+          onDismiss={doDismiss}
+          onPromote={doPromote} />
       )}
 
       {/* Compare side panel */}
@@ -474,7 +481,7 @@ function DashboardTab({ artStats, ideaStats, sourceCount, runs, canManage, busy,
                 placeholder="e.g. Find agritech opportunities leveraging satellite data in West Africa..."
                 style={{ ...IS, width: "100%" }} />
             </div>
-            <button onClick={onScreen} disabled={busy} style={{ ...btn(true), padding: "10px 20px" }}>
+            <button onClick={onScreen} disabled={busy} data-tip="Runs AI over new articles to draft preliminary venture ideas" style={{ ...btn(true), padding: "10px 20px" }}>
               <span className="material-symbols-outlined" style={{ fontSize: 18, verticalAlign: "middle", marginRight: 6 }}>psychology</span>
               Screen Articles into Ideas
             </button>
@@ -509,7 +516,7 @@ function ArticlesPanel({ articles, isArchive, timeFilter, setTimeFilter, sectorF
             style={{ ...IS, paddingLeft: 34, fontSize: 13, padding: "7px 12px 7px 34px" }} />
         </div>
         {canManage && routeKey && (
-          <button onClick={() => onScrapeRoute(routeKey)} disabled={busy} style={{ ...btn(), background: "var(--brand)", color: "#fff", padding: "8px 14px", fontSize: 12, marginLeft: "auto" }}>
+          <button onClick={() => onScrapeRoute(routeKey)} disabled={busy} data-tip="Scrapes only this route's enabled sources now" style={{ ...btn(), background: "var(--brand)", color: "#fff", padding: "8px 14px", fontSize: 12, marginLeft: "auto" }}>
             <span className="material-symbols-outlined" style={{ fontSize: 14, verticalAlign: "middle", marginRight: 4 }}>download</span>
             Scrape This Route
           </button>
@@ -544,7 +551,7 @@ function ArticlesPanel({ articles, isArchive, timeFilter, setTimeFilter, sectorF
                     <a href={a.url} target="_blank" rel="noopener noreferrer" style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12, textDecoration: "none", color: "var(--brand)", display: "inline-flex", alignItems: "center", gap: 4 }}>
                       <span className="material-symbols-outlined" style={{ fontSize: 14 }}>open_in_new</span> View Source
                     </a>
-                    {canManage && !isArchive && <button onClick={(e) => { e.stopPropagation(); onArchive(a._id); }} disabled={busy} style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12, color: "var(--textMuted)" }}>Archive</button>}
+                    {canManage && !isArchive && <button onClick={(e) => { e.stopPropagation(); onArchive(a._id); }} disabled={busy} data-tip="Moves this article to the Archive tab" style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12, color: "var(--textMuted)" }}>Archive</button>}
                   </div>
                 </div>
               )}
@@ -653,14 +660,14 @@ function IdeaCard({ idea, canManage, busy, onMove, onUndo, onDismiss, onPromote,
       </div>
       {canManage && idea.queueStatus === "scouter_queue" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 6, flexShrink: 0 }}>
-          <button onClick={() => onMove(idea._id)} disabled={busy} style={{ ...btn(), background: "#10b981", color: "#fff", fontSize: 12, padding: "6px 12px" }}>Send to main Idea Bank</button>
-          {idea.prelimStatus === "failed" && <button onClick={() => onPromote(idea._id)} disabled={busy} style={{ ...btn(), background: "#6366f1", color: "#fff", fontSize: 12, padding: "6px 12px" }}>Promote</button>}
-          <button onClick={() => onDismiss(idea._id)} disabled={busy} style={{ ...btn(false, true), fontSize: 12, padding: "6px 12px" }}>Dismiss</button>
+          <button onClick={() => onMove(idea._id)} disabled={busy} data-tip="Moves this idea into the main Idea Bank for assessment" style={{ ...btn(), background: "#10b981", color: "#fff", fontSize: 12, padding: "6px 12px" }}>Send to main Idea Bank</button>
+          {idea.prelimStatus === "failed" && <button onClick={() => onPromote(idea._id)} disabled={busy} data-tip="Promotes this idea even though preliminary screening failed" style={{ ...btn(), background: "#6366f1", color: "#fff", fontSize: 12, padding: "6px 12px" }}>Promote</button>}
+          <button onClick={() => onDismiss(idea._id)} disabled={busy} data-tip="Removes this idea from the Scouter queue" style={{ ...btn(false, true), fontSize: 12, padding: "6px 12px" }}>Dismiss</button>
         </div>
       )}
       {canManage && idea.queueStatus === "moved_to_assessment" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 6, flexShrink: 0 }}>
-          <button onClick={() => onUndo(idea._id)} disabled={busy} style={{ ...btn(false, true), fontSize: 12, padding: "6px 12px" }}>Undo – back to Scouter</button>
+          <button onClick={() => onUndo(idea._id)} disabled={busy} data-tip="Takes this idea out of the Idea Bank and returns it to the Scouter" style={{ ...btn(false, true), fontSize: 12, padding: "6px 12px" }}>Undo – back to Scouter</button>
         </div>
       )}
     </div>
@@ -769,16 +776,16 @@ function IdeaDetailModal({ idea, onClose, canManage, busy, onMove, onUndo, onDis
 
         {canManage && idea.queueStatus === "scouter_queue" && (
           <div style={{ display: "flex", gap: 10, paddingTop: 20, borderTop: "1px solid var(--cardBorder)" }}>
-            <button onClick={() => { onMove(idea._id); onClose(); }} disabled={busy} style={{ ...btn(), background: "#10b981", color: "#fff", padding: "10px 20px" }}>
+            <button onClick={async () => { if ((await onMove(idea._id)) !== false) onClose(); }} disabled={busy} data-tip="Moves this idea into the main Idea Bank for assessment" style={{ ...btn(), background: "#10b981", color: "#fff", padding: "10px 20px" }}>
               <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: "middle", marginRight: 4 }}>forward</span> Send to main Idea Bank
             </button>
-            {idea.prelimStatus === "failed" && <button onClick={() => { onPromote(idea._id); onClose(); }} disabled={busy} style={{ ...btn(), background: "#6366f1", color: "#fff", padding: "10px 20px" }}>Promote</button>}
-            <button onClick={() => { onDismiss(idea._id); onClose(); }} disabled={busy} style={{ ...btn(false, true), padding: "10px 20px" }}>Dismiss</button>
+            {idea.prelimStatus === "failed" && <button onClick={async () => { if ((await onPromote(idea._id)) !== false) onClose(); }} disabled={busy} data-tip="Promotes this idea even though preliminary screening failed" style={{ ...btn(), background: "#6366f1", color: "#fff", padding: "10px 20px" }}>Promote</button>}
+            <button onClick={async () => { if ((await onDismiss(idea._id)) !== false) onClose(); }} disabled={busy} data-tip="Removes this idea from the Scouter queue" style={{ ...btn(false, true), padding: "10px 20px" }}>Dismiss</button>
           </div>
         )}
         {canManage && idea.queueStatus === "moved_to_assessment" && (
           <div style={{ display: "flex", gap: 10, paddingTop: 20, borderTop: "1px solid var(--cardBorder)" }}>
-            <button onClick={() => { onUndo(idea._id); onClose(); }} disabled={busy} style={{ ...btn(false, true), padding: "10px 20px" }}>Undo – send back to Scouter</button>
+            <button onClick={async () => { if ((await onUndo(idea._id)) !== false) onClose(); }} disabled={busy} data-tip="Takes this idea out of the Idea Bank and returns it to the Scouter" style={{ ...btn(false, true), padding: "10px 20px" }}>Undo – send back to Scouter</button>
           </div>
         )}
       </div>
@@ -833,15 +840,15 @@ function DuplicatesPanel({ duplicates, canManage, busy, onClearDuplicate, onDism
                     <button onClick={() => onSelectIdea(idea)} style={{ ...btn(false, false, true), padding: "5px 14px", fontSize: 12, display: "inline-flex", alignItems: "center", gap: 4, color: "var(--brand)" }}>
                       <span className="material-symbols-outlined" style={{ fontSize: 14 }}>visibility</span> View Idea Entry
                     </button>
-                    <button onClick={() => onCompare(idea)} style={{ ...btn(false, false, true), padding: "5px 14px", fontSize: 12, display: "inline-flex", alignItems: "center", gap: 4, color: "#f59e0b" }}>
+                    <button onClick={() => onCompare(idea)} data-tip="Shows this idea beside the existing one it may duplicate" style={{ ...btn(false, false, true), padding: "5px 14px", fontSize: 12, display: "inline-flex", alignItems: "center", gap: 4, color: "#f59e0b" }}>
                       <span className="material-symbols-outlined" style={{ fontSize: 14 }}>compare_arrows</span> Compare with Duplicate
                     </button>
                   </div>
                 </div>
                 {canManage && (
                   <div style={{ display: "flex", flexDirection: "column", gap: 6, flexShrink: 0 }}>
-                    <button onClick={() => onClearDuplicate(idea._id)} disabled={busy} style={{ ...btn(), background: "#10b981", color: "#fff", fontSize: 12, padding: "6px 12px" }}>Not a Duplicate</button>
-                    <button onClick={() => onDismiss(idea._id)} disabled={busy} style={{ ...btn(false, true), fontSize: 12, padding: "6px 12px" }}>Dismiss Idea</button>
+                    <button onClick={() => onClearDuplicate(idea._id)} disabled={busy} data-tip="Removes the duplicate flag so this idea returns to the queue" style={{ ...btn(), background: "#10b981", color: "#fff", fontSize: 12, padding: "6px 12px" }}>Not a Duplicate</button>
+                    <button onClick={() => onDismiss(idea._id)} disabled={busy} data-tip="Removes this idea from the Scouter queue" style={{ ...btn(false, true), fontSize: 12, padding: "6px 12px" }}>Dismiss Idea</button>
                   </div>
                 )}
               </div>
@@ -985,11 +992,11 @@ function EmailQueuePanel({ emailQueue, onSelectIdea, canManage, busy, onSendDige
           </div>
           {canManage && pending.length > 0 && (
             <div style={{ display: "flex", gap: 8 }}>
-              <button onClick={onPreview} disabled={busy} style={{ ...btn(false, false, true), padding: "8px 16px", fontSize: 13, display: "flex", alignItems: "center", gap: 6, border: "1px solid var(--cardBorder)" }}>
+              <button onClick={onPreview} disabled={busy} data-tip="Shows the digest email as recipients will see it, without sending" style={{ ...btn(false, false, true), padding: "8px 16px", fontSize: 13, display: "flex", alignItems: "center", gap: 6, border: "1px solid var(--cardBorder)" }}>
                 <span className="material-symbols-outlined" style={{ fontSize: 16 }}>preview</span>
                 Preview Email
               </button>
-              <button onClick={onSendDigest} disabled={busy} style={{ ...btn(true), padding: "8px 20px", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
+              <button onClick={onSendDigest} disabled={busy} data-tip="Emails the queued ideas digest to recipients right now" style={{ ...btn(true), padding: "8px 20px", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
                 <span className="material-symbols-outlined" style={{ fontSize: 16 }}>send</span>
                 Send Digest
               </button>
@@ -1126,6 +1133,7 @@ function SourcesPanel({ sources, sourceCount, canManage, addSource, toggleSource
     try { await guard(addSource({ name, url, category, region: region || undefined, route: route || undefined })); toastSuccess("Source added"); setName(""); setUrl(""); setCategory("General"); setRegion(""); setRoute(""); } finally { setBusy(false); }
   };
   const handleSeed = async () => {
+    if (!(await confirmDialog({ title: "Seed the curated sources?", message: "This adds the built-in list of 70+ sources to Sources. Existing sources are not changed.", confirmLabel: "Seed sources" }))) return;
     setSeeding(true);
     try { const r = await guard(seedSources({})); toastSuccess(`Seeded ${r.added} sources`); } finally { setSeeding(false); }
   };
@@ -1148,7 +1156,7 @@ function SourcesPanel({ sources, sourceCount, canManage, addSource, toggleSource
           <div><span style={{ fontSize: 28, fontWeight: 700, color: "#10b981" }}>{sourceCount?.enabled ?? 0}</span><span style={{ fontSize: 13, color: "var(--textMuted)", marginLeft: 6 }}>enabled</span></div>
         </div>
         {canManage && (sourceCount?.total ?? 0) < 50 && (
-          <button onClick={handleSeed} disabled={seeding} style={{ ...btn(), background: "#6366f1", color: "#fff", padding: "10px 16px" }}>
+          <button onClick={handleSeed} disabled={seeding} data-tip="Adds the built-in list of curated sources, skipping ones you already have" style={{ ...btn(), background: "#6366f1", color: "#fff", padding: "10px 16px" }}>
             {seeding ? "Seeding..." : "Seed 70+ Curated Sources"}
           </button>
         )}
@@ -1211,8 +1219,8 @@ function SourcesPanel({ sources, sourceCount, canManage, addSource, toggleSource
               </div>
               {canManage && (
                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                  <button onClick={() => toggleSource({ id: s._id, enabled: !s.enabled })} style={{ ...btn(false, false, true), padding: "5px 10px", fontSize: 11, color: s.enabled ? "#10b981" : "var(--textMuted)", border: "1px solid " + (s.enabled ? "#10b981" : "var(--cardBorder)") }}>{s.enabled ? "Enabled" : "Disabled"}</button>
-                  <button onClick={() => removeSource({ id: s._id })} style={{ ...btn(false, true), fontSize: 11, padding: "5px 10px" }}>Remove</button>
+                  <button onClick={() => toggleSource({ id: s._id, enabled: !s.enabled })} data-tip="Turns scraping of this source on or off" style={{ ...btn(false, false, true), padding: "5px 10px", fontSize: 11, color: s.enabled ? "#10b981" : "var(--textMuted)", border: "1px solid " + (s.enabled ? "#10b981" : "var(--cardBorder)") }}>{s.enabled ? "Enabled" : "Disabled"}</button>
+                  <button data-tip="Deletes this source so it is no longer scraped" onClick={async () => { if (!(await confirmDialog({ title: `Remove "${s.name}"?`, message: "This source will be deleted and no longer scraped. Articles already collected are kept.", confirmLabel: "Remove source", tone: "danger" }))) return; removeSource({ id: s._id }); }} style={{ ...btn(false, true), fontSize: 11, padding: "5px 10px" }}>Remove</button>
                 </div>
               )}
             </div>

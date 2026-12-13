@@ -10,6 +10,7 @@ import { useQuery, useAction, useMutation } from "convex/react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import { toastError, toastSuccess, friendlyError } from "../../toast.js";
+import { confirmDialog } from "../ui/DialogHost.jsx";
 import { hubCard, eyebrow, Icon } from "./ui.jsx";
 
 const TYPE_LABEL = { mpr: "MPR", board: "Board pack", lp_report: "LP report", newsletter: "Newsletter" };
@@ -216,10 +217,10 @@ export default function ReportComposer({ reportType = "newsletter", onDraft, onC
             <textarea style={{ ...field, minHeight: 100 }} value={prompt} onChange={(e) => setPrompt(e.target.value)}
               placeholder={`Describe the ${TYPE_LABEL[reportType] ?? "report"} to draft from the selected sources — the angle, what to emphasise, the audience.`} />
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
-              <button type="button" style={btn("primary")} disabled={busy} onClick={generate}>
+              <button type="button" style={btn("primary")} disabled={busy} onClick={generate} data-tip="Uses AI to write a first draft from your prompt and selected files.">
                 <Icon name="auto_awesome" size={16} /> {busy ? "Drafting…" : "Generate draft"}
               </button>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }} title="Pick the AI model for this draft">
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }} data-tip="Pick the AI model for this draft">
                 <Icon name="tune" size={15} style={{ color: "var(--textMuted)" }} />
                 <select value={activeModel ?? ""} onChange={(e) => setModel(e.target.value)}
                   style={{ height: 34, borderRadius: 6, border: "1px solid var(--cardBorder)", background: "var(--card)", color: "var(--text)", fontSize: 13, fontFamily: "inherit", padding: "0 8px" }}>
@@ -238,9 +239,9 @@ export default function ReportComposer({ reportType = "newsletter", onDraft, onC
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ ...eyebrow }}>3 · Edit the draft</div>
             <span style={{ flex: 1 }} />
-            <button type="button" style={btn("ghost")} onClick={() => setDraft(null)}><Icon name="arrow_back" size={16} /> Back to sources</button>
-            <button type="button" style={btn("ghost")} disabled={busy} onClick={generate}><Icon name="refresh" size={16} /> Regenerate</button>
-            {onDraft && <button type="button" style={btn("primary")} onClick={() => onDraft(draft, { prompt, sourceText })}><Icon name="check" size={16} /> Use this draft</button>}
+            <button type="button" style={btn("ghost")} data-tip="Discard this draft and return to choosing sources." onClick={async () => { if (!(await confirmDialog({ title: "Discard this draft?", message: "Going back to sources discards the AI draft shown here. This cannot be undone.", confirmLabel: "Discard", tone: "danger" }))) return; setDraft(null); }}><Icon name="arrow_back" size={16} /> Back to sources</button>
+            <button type="button" style={btn("ghost")} disabled={busy} data-tip="Write a new AI draft from the same prompt. Replaces this draft and edits to it." onClick={async () => { if (!(await confirmDialog({ title: "Regenerate this draft?", message: "AI will write a new draft and replace the current one, including any edits you made. This cannot be undone and uses AI credits.", confirmLabel: "Regenerate", tone: "danger" }))) return; generate(); }}><Icon name="refresh" size={16} /> Regenerate</button>
+            {onDraft && <button type="button" style={btn("primary")} data-tip="Accept this draft and open it in the editor." onClick={() => onDraft(draft, { prompt, sourceText })}><Icon name="check" size={16} /> Use this draft</button>}
           </div>
           {(draft.sections ?? []).length === 0 && (
             <div style={{ color: "var(--textMuted)", fontSize: 13 }}>The model returned no sections. Try a more specific prompt.</div>

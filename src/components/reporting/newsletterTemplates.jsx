@@ -245,7 +245,7 @@ export function TemplatePicker({ value, onChange, disabled }) {
         const on = t.id === active;
         return (
           <button
-            key={t.id} type="button" disabled={disabled} onClick={() => onChange(t.id)} title={t.blurb}
+            key={t.id} type="button" disabled={disabled} onClick={() => onChange(t.id)} data-tip={t.blurb}
             style={{
               textAlign: "left", padding: 0, borderRadius: 10, overflow: "hidden", cursor: disabled ? "default" : "pointer",
               background: "var(--card)", fontFamily: "inherit",

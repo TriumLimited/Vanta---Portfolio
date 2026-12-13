@@ -20,6 +20,7 @@
 
 import React, { useState } from "react";
 import { card, cardSm, IS, btn } from "../styles.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 // ── COMPONENT ──────────────────────────────────────────────────────────────────
 
@@ -96,7 +97,16 @@ export default function IdeaBank({ bank, isAdmin, onSendToPipeline }) {
             {/* Revive button — admin only */}
             {isAdmin && (
               <button
-                onClick={() => onSendToPipeline(b)}
+                data-tip="Moves this idea out of the bank and into the active Pipeline."
+                onClick={async () => {
+                  const ok = await confirmDialog({
+                    title: "Send this idea to the Pipeline?",
+                    message: `"${b.name}" will move into the active Pipeline.`,
+                    confirmLabel: "Send to Pipeline",
+                  });
+                  if (!ok) return;
+                  onSendToPipeline(b);
+                }}
                 style={{
                   // `var(--accent)40` was an attempt to append hex alpha to a
                   // CSS variable, which is not valid syntax — the declaration

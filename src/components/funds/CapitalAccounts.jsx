@@ -195,7 +195,7 @@ export default function CapitalAccounts({ accounts, fundId, currency, contacts =
                         <button style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12 }}
                                 onClick={() => setEditing(a)}>Edit</button>
                         <button style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12, marginLeft: 6 }}
-                                onClick={() => remove(a)}>Remove</button>
+                                data-tip="Remove this capital account" onClick={() => remove(a)}>Remove</button>
                       </td>
                     )}
                   </tr>

@@ -13,6 +13,7 @@ import { roleHasPermission } from "../../convex/permissionCatalog";
 import { btn, card, cardSm, IS, lbl, statCard } from "../styles.js";
 import { Page, PageHead, TabPicker } from "./ui/Page.jsx";
 import { guard, toastSuccess } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 const TABS = [
   { id: "overview",    label: "Overview",    icon: "dashboard" },
@@ -123,6 +124,7 @@ export default function DataCollectionView({ portfolio = [], isMobile = false })
 function OverviewTab({ defCount, standardCount, totalIngests, pendingReview, approvedIngests, canManage, busy, setBusy, seedStandardMetrics, setTab }) {
   const [seeding, setSeeding] = useState(false);
   const handleSeed = async () => {
+    if (!(await confirmDialog({ title: "Seed the standard metrics?", message: "This adds the standard metric definitions. Existing definitions are not changed.", confirmLabel: "Seed metrics" }))) return;
     setSeeding(true);
     try {
       const r = await guard(seedStandardMetrics({}));
@@ -157,7 +159,7 @@ function OverviewTab({ defCount, standardCount, totalIngests, pendingReview, app
         <h3 style={{ fontSize: 15, fontWeight: 600, color: "var(--text)", marginBottom: 12 }}>Quick Actions</h3>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {canManage && defCount < 10 && (
-            <button onClick={handleSeed} disabled={seeding} style={{ ...btn(), padding: "10px 16px" }}>
+            <button data-tip="Adds the standard metric definitions, skipping existing ones" onClick={handleSeed} disabled={seeding} style={{ ...btn(), padding: "10px 16px" }}>
               <span className="material-symbols-outlined" style={{ fontSize: 18, verticalAlign: "middle", marginRight: 6 }}>playlist_add</span>
               {seeding ? "Seeding..." : "Seed Standard Metrics"}
             </button>
@@ -214,6 +216,7 @@ function DefinitionsTab({ definitions, canManage, busy, setBusy, createDef, seed
   };
 
   const handleSeed = async () => {
+    if (!(await confirmDialog({ title: "Seed the standard metrics?", message: "This adds the standard metric definitions. Existing definitions are not changed.", confirmLabel: "Seed metrics" }))) return;
     setSeeding(true);
     try {
       const r = await guard(seedStandardMetrics({}));
@@ -245,7 +248,7 @@ function DefinitionsTab({ definitions, canManage, busy, setBusy, createDef, seed
           {definitions?.length ?? 0} definitions ({definitions?.filter((d) => d.isStandard).length ?? 0} standard)
         </div>
         {canManage && (definitions?.length ?? 0) < 10 && (
-          <button onClick={handleSeed} disabled={seeding} style={{ ...btn(), padding: "6px 14px", fontSize: 12 }}>
+          <button data-tip="Adds the standard metric definitions, skipping existing ones" onClick={handleSeed} disabled={seeding} style={{ ...btn(), padding: "6px 14px", fontSize: 12 }}>
             {seeding ? "Seeding..." : "Seed Standard Metrics"}
           </button>
         )}
@@ -384,8 +387,8 @@ function IngestsTab({ ingests, portfolio, ventureFilter, setVentureFilter, statu
                 </div>
                 {canManage && ing.status === "review" && (
                   <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                    <button onClick={() => guard(approveIngest({ id: ing._id }))} disabled={busy} style={{ ...btn(), background: "#10b981", color: "#fff", fontSize: 12, padding: "6px 12px" }}>Approve</button>
-                    <button onClick={() => guard(rejectIngest({ id: ing._id }))} disabled={busy} style={{ ...btn(false, true), fontSize: 12, padding: "6px 12px" }}>Reject</button>
+                    <button data-tip="Accepts the extracted metrics and saves them to the venture" onClick={async () => { if (!(await confirmDialog({ title: `Approve "${ing.fileName ?? ing.source}"?`, message: "The extracted metrics will be saved to the venture and become visible in reports.", confirmLabel: "Approve", tone: "success" }))) return; guard(approveIngest({ id: ing._id })); }} disabled={busy} style={{ ...btn(), background: "#10b981", color: "#fff", fontSize: 12, padding: "6px 12px" }}>Approve</button>
+                    <button data-tip="Discards the extracted metrics from this upload" onClick={async () => { if (!(await confirmDialog({ title: `Reject "${ing.fileName ?? ing.source}"?`, message: "The extracted metrics will be discarded and not saved.", confirmLabel: "Reject", tone: "danger" }))) return; guard(rejectIngest({ id: ing._id })); }} disabled={busy} style={{ ...btn(false, true), fontSize: 12, padding: "6px 12px" }}>Reject</button>
                   </div>
                 )}
               </div>
@@ -496,6 +499,7 @@ function ManualEntryTab({ portfolio, definitions, canManage, busy, setBusy, crea
 
   const handleSubmit = async () => {
     if (!ventureId || !entries.some((e) => e.metricKey && e.value)) return;
+    if (!(await confirmDialog({ title: "Submit these metrics for review?", message: "The entries will be sent to the review queue for approval. They are not published until approved.", confirmLabel: "Submit for review" }))) return;
     setBusy(true);
     try {
       const rawData = entries.filter((e) => e.metricKey && e.value).map((e) => ({

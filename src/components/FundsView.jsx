@@ -168,7 +168,7 @@ export default function FundsView({ isEditor = false, isSuperAdmin = false, port
                   Edit fund
                 </button>
                 {isSuperAdmin && (
-                  <button style={{ ...btn(false, false, true), fontSize: 12.5 }} onClick={() => handleRemoveFund(selected)}>
+                  <button style={{ ...btn(false, false, true), fontSize: 12.5 }} data-tip="Permanently delete this fund and its records" onClick={() => handleRemoveFund(selected)}>
                     Delete
                   </button>
                 )}

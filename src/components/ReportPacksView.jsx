@@ -16,6 +16,7 @@ import { useAction, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { card, IS, lbl, btn } from "../styles.js";
 import { toastError, toastSuccess, friendlyError } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import { PACK_LABELS, PACK_TYPES, periodLabel } from "../../convex/reportPacksLib.ts";
 import PackEditor, { StatusPill } from "./reports/PackEditor.jsx";
 import HouseTemplatesPanel from "./reports/HouseTemplatesPanel.jsx";
@@ -61,6 +62,7 @@ function PacksTab({ canManage, canExport }) {
   if (openId) return <PackEditor id={openId} onBack={() => setOpenId(null)} canManage={canManage} canExport={canExport} />;
 
   const run = async () => {
+    if (!(await confirmDialog({ title: `Generate ${PACK_LABELS[type] ?? "pack"} draft for ${periodLabel(period)}?`, message: "AI writes a new draft pack from validated figures (this uses AI credits). Packs are download-only and are never emailed from Vanta.", confirmLabel: "Generate draft" }))) return;
     setBusy(true);
     try {
       const r = await generate({ type, period });
@@ -85,7 +87,7 @@ function PacksTab({ canManage, canExport }) {
               <div style={lbl}>Period</div>
               <input type="month" style={IS} value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Period" />
             </div>
-            <button type="button" style={btn(true)} disabled={busy || !gate?.ok} onClick={run}>
+            <button type="button" style={btn(true)} disabled={busy || !gate?.ok} data-tip="Uses AI to write a new draft pack from validated figures for this period." onClick={run}>
               <Icon name="auto_awesome" /> {busy ? "Generating…" : "Generate draft"}
             </button>
           </div>

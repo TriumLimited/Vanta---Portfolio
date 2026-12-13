@@ -17,6 +17,7 @@ import { useConvex } from "convex/react";
 import { IS, btn } from "../styles.js";
 import { runAgent } from "../ai/agent.js";
 import Markdown from "./ui/Markdown.jsx";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 // Neutral by default: orange is reserved for the wordmark, the loading
 // indicator and the active/pressed state. A hex rather than a token because
@@ -117,7 +118,7 @@ export default function AiDock({ isMobile, onNav }) {
       <button
         ref={launchRef}
         onClick={() => setOpen((o) => !o)}
-        title={open ? "Close assistant" : "Ask the assistant"}
+        data-tip={open ? "Close assistant" : "Ask the assistant about your live Vanta data"}
         style={{
           position: "fixed", right: 0, top: "50%", transform: "translateY(-50%)", zIndex: 460,
           width: 38, height: 62,
@@ -161,7 +162,7 @@ export default function AiDock({ isMobile, onNav }) {
               </div>
             </div>
             {thread.length > 0 && (
-              <button onClick={() => setThread([])} title="Clear conversation"
+              <button onClick={async () => { if (await confirmDialog({ title: "Clear this conversation?", message: "All messages in this chat will be removed. This cannot be undone.", confirmLabel: "Clear chat", tone: "danger" })) setThread([]); }} data-tip="Removes every message from this chat"
                       style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--textMuted)", fontFamily: "inherit", fontSize: 11.5, fontWeight: 700 }}>
                 Clear
               </button>

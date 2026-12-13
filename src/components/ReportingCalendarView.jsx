@@ -13,6 +13,7 @@ import { api } from "../../convex/_generated/api";
 import { roleHasPermission } from "../../convex/permissionCatalog";
 import { btn, card, IS, lbl } from "../styles.js";
 import { guard } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import StatusChip from "./StatusChip.jsx";
 
 const VIEW_FOR = {
@@ -115,8 +116,8 @@ export function CalendarSettings() {
             {managers.length ? ` (${managers.length} ${managers.length === 1 ? "person" : "people"})` : ""}.
           </div>
         </div>
-        <button type="button" style={btn(false, false, true)}
-          onClick={guard("Run reminders", () => runNow({}), "Reminder check started — anything due today or tomorrow goes out once")}>
+        <button type="button" style={btn(false, false, true)} data-tip="Send reminder emails now for anything due today or tomorrow."
+          onClick={async () => { if (!(await confirmDialog({ title: "Run the reminder check now?", message: "Reminder emails for anything due today or tomorrow are sent to the configured people straight away. Emails cannot be recalled.", confirmLabel: "Send reminders" }))) return; guard("Run reminders", () => runNow({}), "Reminder check started — anything due today or tomorrow goes out once")(); }}>
           Run reminder check now
         </button>
       </div>
@@ -151,8 +152,8 @@ export function CalendarSettings() {
               Save
             </button>
             {e.customised && (
-              <button type="button" style={btn(false, false, true)}
-                onClick={guard("Reset calendar event", async () => { await resetEvent({ key: e.key }); clear(e.key); }, "Back to the default")}>
+              <button type="button" style={btn(false, false, true)} data-tip="Discard your custom day, label and reminder emails for this event."
+                onClick={async () => { if (!(await confirmDialog({ title: `Reset "${e.label || e.key}" to its default?`, message: "Your custom day, label and reminder emails for this event are discarded and the default is used instead.", confirmLabel: "Reset", tone: "danger" }))) return; guard("Reset calendar event", async () => { await resetEvent({ key: e.key }); clear(e.key); }, "Back to the default")(); }}>
                 Reset
               </button>
             )}

@@ -27,6 +27,7 @@
  */
 
 import React, { useState } from "react";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import DownloadLink from "./DownloadLink.jsx";
 import { EVO_STAGES, PHASES_BY_STAGE } from "../constants.js";
 import { fmt, authFetch } from "../utils.js";
@@ -68,6 +69,12 @@ export default function InitiativeProfile({
   // ── Send to TriumAssess ────────────────────────────────────────────────────
   // Marks the initiative as awaiting assessment in Convex — no Sheet dependency
   const sendToTriumAssess = async () => {
+    const ok = await confirmDialog({
+      title: "Send this initiative to assessment?",
+      message: `"${idea.name || "This initiative"}" will join the assessment queue for assessors to score.`,
+      confirmLabel: "Send to assessment",
+    });
+    if (!ok) return;
     setSending(true);
     setSendStatus({ err: "", ok: "" });
     try {
@@ -165,6 +172,7 @@ export default function InitiativeProfile({
           {isAdmin && (
             <button
               onClick={() => setConfirmRemove(true)}
+              data-tip="Removes this initiative from the portfolio after you confirm."
               style={{ ...btn(false, true), fontSize: 13 }}
             >
               Remove
@@ -174,6 +182,7 @@ export default function InitiativeProfile({
           {canEdit && idea.assessmentStatus !== "queued" && idea.assessmentStatus !== "awaiting" && (
             <button
               onClick={sendToTriumAssess}
+              data-tip="Adds this initiative to the assessment queue so assessors can score it."
               disabled={sending}
               style={{ ...btn(false), fontSize: 13, color: "var(--accent)" }}
             >
@@ -575,6 +584,7 @@ export default function InitiativeProfile({
             {/* Navigate to TriumAssess full-screen */}
             <button
               onClick={onAssess}
+              data-tip="Opens this initiative's full assessment page."
               style={{
                 display: "block", width: "100%", padding: "9px 12px",
                 background: "var(--accentBg)", border: "none", borderRadius: 8,

@@ -399,7 +399,7 @@ export default function InvestorDB({
                         </button>
                       )}
                       {isSuperAdmin && (
-                        <button onClick={() => setConfirmingDelete(inv.id)}
+                        <button onClick={() => setConfirmingDelete(inv.id)} data-tip="Delete this investor record"
                                 style={{ ...btn(false), padding: "5px 12px", fontSize: 12, marginLeft: 4, color: "var(--danger)" }}>
                           Delete
                         </button>

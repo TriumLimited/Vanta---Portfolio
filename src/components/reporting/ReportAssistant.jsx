@@ -89,7 +89,7 @@ export default function ReportAssistant({ reportType = "Newsletter", reportName,
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} title={`AI assistant · ${reportType}`}
+      <button type="button" onClick={() => setOpen(true)} data-tip="Open the AI assistant to ask questions or edit this report with AI."
         style={{ position: "fixed", right: 22, bottom: 22, zIndex: 55, height: 48, padding: "0 18px 0 16px", borderRadius: 26, border: "none", cursor: "pointer",
           background: ACCENT, color: "#fff", display: "flex", alignItems: "center", gap: 8, fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, boxShadow: "0 6px 18px rgba(0,0,0,0.28)" }}>
         <Icon name="auto_awesome" size={18} /> AI assistant

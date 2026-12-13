@@ -8,6 +8,7 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { btn, card, cardSm, IS, lbl, statCard } from "../styles.js";
 import { guard, toastSuccess } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 const SUGGESTED_PROMPTS = [
   { label: "Revenue trend", prompt: "Show me the monthly revenue trend for the last 6 months", icon: "trending_up" },
@@ -48,6 +49,7 @@ export default function AnalystView({ portfolio = [], isMobile = false }) {
   };
 
   const handleDelete = async (id) => {
+    if (!(await confirmDialog({ title: "Delete this conversation?", message: "The conversation and its messages will be permanently deleted. This cannot be undone.", confirmLabel: "Delete conversation", tone: "danger" }))) return;
     setBusy(true);
     try {
       await guard(deleteConv({ id }));
@@ -165,7 +167,7 @@ export default function AnalystView({ portfolio = [], isMobile = false }) {
                     {new Date(c.updatedAt).toLocaleDateString()}
                   </div>
                 </div>
-                <button onClick={(e) => { e.stopPropagation(); handleDelete(c._id); }}
+                <button data-tip="Deletes this conversation permanently" onClick={(e) => { e.stopPropagation(); handleDelete(c._id); }}
                   style={{ ...btn(false, false, true), padding: "2px 6px", fontSize: 11, border: "none" }}>
                   <span className="material-symbols-outlined" style={{ fontSize: 16 }}>delete</span>
                 </button>

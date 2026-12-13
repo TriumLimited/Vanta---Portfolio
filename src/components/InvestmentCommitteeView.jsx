@@ -27,6 +27,7 @@ import { fmt } from "../utils.js";
 import { card, lbl, btn, IS } from "../styles.js";
 import { RecordForm } from "./RecordManager.jsx";
 import { guard } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 import Pagination, { usePaginatedItems } from "./ui/Pagination.jsx";
 
 const norm = (s) => (s || "").toLowerCase().trim();
@@ -93,6 +94,13 @@ function MemoDetail({ memo, diligence, isEditor, isSuperAdmin, isMobile, onBack,
   const decided = ["Approved", "Rejected", "Conditional"].includes(memo.status);
 
   const vote = async (choice) => {
+    const ok = await confirmDialog({
+      title: `Cast an "${choice}" vote?`,
+      message: `Your vote on "${memo.title}" is recorded against your name and visible to the committee.`,
+      confirmLabel: `Vote ${choice}`,
+      tone: choice === "Reject" ? "danger" : undefined,
+    });
+    if (!ok) return;
     try {
       await castVoteMut({ memoId: memo._id, vote: choice, comment: comment || undefined });
       setVoteMsg(`✓ Vote recorded: ${choice}`);
@@ -229,7 +237,17 @@ function MemoDetail({ memo, diligence, isEditor, isSuperAdmin, isMobile, onBack,
               </div>
               <div style={{ ...lbl, marginBottom: 4 }}>Meeting date</div>
               <input type="date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} style={{ ...IS, marginBottom: 10 }} />
-              <button style={{ ...btn(true), width: "100%" }} onClick={() => submitMut({ memoId: memo._id, meetingDate: meetingDate || undefined })}>
+              <button style={{ ...btn(true), width: "100%" }}
+                data-tip="Sends this memo to the Investment Committee and opens it for voting."
+                onClick={async () => {
+                  const ok = await confirmDialog({
+                    title: meetingDate ? "Submit and schedule this memo?" : "Submit this memo to the IC?",
+                    message: `"${memo.title}" goes to the Investment Committee${meetingDate ? ` for the meeting on ${meetingDate}` : ""} and members can start voting.`,
+                    confirmLabel: meetingDate ? "Submit & schedule" : "Submit to IC",
+                  });
+                  if (!ok) return;
+                  submitMut({ memoId: memo._id, meetingDate: meetingDate || undefined });
+                }}>
                 {meetingDate ? "Submit & Schedule" : "Submit to IC"}
               </button>
             </div>
@@ -251,9 +269,9 @@ function MemoDetail({ memo, diligence, isEditor, isSuperAdmin, isMobile, onBack,
               <>
                 <textarea placeholder="Vote comment (optional)…" value={comment} onChange={(e) => setComment(e.target.value)} style={{ ...IS, minHeight: 44, fontSize: 12.5, marginBottom: 8 }} />
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginBottom: 8 }}>
-                  <button style={{ ...btn(true), padding: "8px 6px", fontSize: 12.5 }} onClick={() => vote("Approve")}>Approve</button>
-                  <button style={{ ...btn(false, true), padding: "8px 6px", fontSize: 12.5 }} onClick={() => vote("Reject")}>Reject</button>
-                  <button style={{ ...btn(false, false, true), padding: "8px 6px", fontSize: 12.5 }} onClick={() => vote("Abstain")}>Abstain</button>
+                  <button style={{ ...btn(true), padding: "8px 6px", fontSize: 12.5 }} data-tip="Records your Approve vote on this memo." onClick={() => vote("Approve")}>Approve</button>
+                  <button style={{ ...btn(false, true), padding: "8px 6px", fontSize: 12.5 }} data-tip="Records your Reject vote on this memo." onClick={() => vote("Reject")}>Reject</button>
+                  <button style={{ ...btn(false, false, true), padding: "8px 6px", fontSize: 12.5 }} data-tip="Records that you take no position on this memo." onClick={() => vote("Abstain")}>Abstain</button>
                 </div>
                 {voteMsg && <div style={{ fontSize: 12, color: voteMsg.startsWith("✓") ? "var(--success)" : "var(--danger)", marginBottom: 6 }}>{voteMsg}</div>}
               </>
@@ -283,7 +301,19 @@ function MemoDetail({ memo, diligence, isEditor, isSuperAdmin, isMobile, onBack,
               <textarea placeholder="Meeting minutes (optional)…" value={minutes} onChange={(e) => setMinutes(e.target.value)} style={{ ...IS, minHeight: 56, fontSize: 12.5, marginBottom: 10 }} />
               <button
                 style={{ ...btn(true), width: "100%" }}
-                onClick={() => decideMut({ memoId: memo._id, decision, conditions: conditions || undefined, minutes: minutes || undefined })}
+                data-tip="Closes voting and records the final IC decision. Approval creates follow-up tasks."
+                onClick={async () => {
+                  const ok = await confirmDialog({
+                    title: `Record this memo as ${decision}?`,
+                    message: decision === "Approved"
+                      ? "This is the final IC decision. Legal, Finance and onboarding tasks are created and the team is notified."
+                      : "This is the final IC decision and the memo is closed to further voting.",
+                    confirmLabel: `Record ${decision}`,
+                    tone: decision === "Rejected" ? "danger" : decision === "Approved" ? "success" : undefined,
+                  });
+                  if (!ok) return;
+                  decideMut({ memoId: memo._id, decision, conditions: conditions || undefined, minutes: minutes || undefined });
+                }}
               >
                 Record {decision}
               </button>

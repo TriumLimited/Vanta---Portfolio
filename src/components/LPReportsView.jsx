@@ -63,13 +63,15 @@ function UpdateDetail({ id, onBack, onCompose, isSuperAdmin, dark }) {
             </a>
           )}
           <button style={reviewed ? { ...btn(false, false, true), fontSize: 13 } : { ...btn(true), fontSize: 13 }}
+                  data-tip={reviewed ? "Move this update back to draft so it can be edited and re-reviewed." : "Confirm the extracted figures are checked so reports can be composed from it."}
                   onClick={async () => {
+                    if (!(await confirmDialog({ title: reviewed ? `Move "${update.companyName}" back to draft?` : `Mark "${update.companyName}" as reviewed?`, message: reviewed ? "The update returns to draft status. You can mark it reviewed again at any time." : "The update is marked as reviewed. You can move it back to draft later.", confirmLabel: reviewed ? "Move to draft" : "Mark reviewed" }))) return;
                     try { await reviewMut({ id, reviewed: !reviewed }); toastSuccess(reviewed ? "Moved to draft" : "Marked reviewed"); }
                     catch (err) { toastError("Could not update", friendlyError(err)); }
                   }}>
             {reviewed ? "Mark as draft" : "Mark reviewed"}
           </button>
-          <button style={{ ...btn(true), fontSize: 13 }} onClick={() => onCompose(update)}>Compose report →</button>
+          <button style={{ ...btn(true), fontSize: 13 }} data-tip="Choose what to include, then build an LP report from this update." onClick={() => onCompose(update)}>Compose report →</button>
           {isSuperAdmin && (
             <button style={{ ...btn(false, true), fontSize: 13 }}
                     onClick={async () => {
@@ -539,10 +541,10 @@ export default function LPReportsView({ isMobile, isEditor = false, isSuperAdmin
         <>
           {isEditor && (
             <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-              <button style={btn(true)} onClick={() => setFromPortfolio(true)}>
+              <button style={btn(true)} data-tip="Build one report covering the ventures you pick from Trium's portfolio." onClick={() => setFromPortfolio(true)}>
                 Report on Trium&rsquo;s portfolio
               </button>
-              <button style={btn(false, false, true)}
+              <button style={btn(false, false, true)} data-tip="Start an empty LP report and add blocks yourself."
                       onClick={async () => {
                         try {
                           const { id } = await saveReportMut({
@@ -612,7 +614,9 @@ export default function LPReportsView({ isMobile, isEditor = false, isSuperAdmin
                   </span>
                   {isEditor && (
                     <button style={{ ...btn(false, false, true), padding: "4px 11px", fontSize: 11.5 }}
+                            data-tip={r.archivedAt ? "Bring this report back into the main list." : "Hide this report from the main list. It is kept and can be restored."}
                             onClick={async () => {
+                              if (!(await confirmDialog({ title: r.archivedAt ? `Restore "${r.title}"?` : `Archive "${r.title}"?`, message: r.archivedAt ? "It returns to the main list." : "It moves out of the main list but is kept, and you can restore it any time.", confirmLabel: r.archivedAt ? "Restore" : "Archive" }))) return;
                               try {
                                 await archiveReportMut({ id: r._id, archived: !r.archivedAt });
                                 toastSuccess(r.archivedAt ? "Restored" : "Archived");
@@ -808,8 +812,9 @@ function TemplateCard({ templates, isEditor, uploadToStorage }) {
             {isEditor && (
               <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                 {!t.isDefault && (
-                  <button style={{ ...btn(false, false, true), padding: "3px 9px", fontSize: 11.5 }}
+                  <button style={{ ...btn(false, false, true), padding: "3px 9px", fontSize: 11.5 }} data-tip="Use this template for new extractions by default."
                           onClick={async () => {
+                            if (!(await confirmDialog({ title: `Make "${t.name}" the default template?`, message: "New extractions will follow this template. Existing reports are unaffected.", confirmLabel: "Set as default" }))) return;
                             try { await saveTemplateMut({ id: t._id, name: t.name, sections: t.sections, isDefault: true }); toastSuccess("Set as default"); }
                             catch (e) { toastError("Could not update", friendlyError(e)); }
                           }}>Default</button>
@@ -931,7 +936,7 @@ function BrandTab({ brands, templates, assets, isEditor, busy, assetRef, onSaveB
                 <div key={a._id} style={{ position: "relative" }}>
                   <img src={a.url} alt={a.name} style={{ width: "100%", height: 66, objectFit: "cover", borderRadius: 8, display: "block" }} />
                   {isEditor && (
-                    <button onClick={async () => { try { await onRemoveAsset({ id: a._id }); } catch (e) { toastError("Could not remove", friendlyError(e)); } }}
+                    <button data-tip="Remove this image from the library." onClick={async () => { if (!(await confirmDialog({ title: `Remove "${a.name}"?`, message: "The image is removed from the asset library. Reports already using it may lose it. This cannot be undone.", confirmLabel: "Remove", tone: "danger" }))) return; try { await onRemoveAsset({ id: a._id }); } catch (e) { toastError("Could not remove", friendlyError(e)); } }}
                             style={{ position: "absolute", top: 3, right: 3, background: "rgba(0,0,0,0.6)", color: "#fff", border: "none", borderRadius: 5, cursor: "pointer", fontSize: 11, padding: "1px 5px" }}>×</button>
                   )}
                 </div>

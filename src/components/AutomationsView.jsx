@@ -17,6 +17,7 @@ import React, { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { card, lbl, btn, IS } from "../styles.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 /**
  * Every trigger a rule can be built on, grouped and described.
@@ -211,10 +212,22 @@ export default function AutomationsView() {
                   </td>
                   <td style={{ padding: "11px 22px", textAlign: "right", whiteSpace: "nowrap" }}>
                     <button style={{ ...btn(false, false, true), padding: "4px 10px", fontSize: 11.5, marginRight: 6 }}
-                      onClick={() => updRuleMut({ id: r._id, fields: { enabled: r.enabled === false } })}>
+                      data-tip={r.enabled === false ? "Turn this rule back on so it fires again" : "Pause this rule without deleting it"}
+                      onClick={async () => {
+                        const turningOn = r.enabled === false;
+                        const ok = await confirmDialog({
+                          title: `${turningOn ? "Enable" : "Disable"} "${r.name || "this rule"}"?`,
+                          message: turningOn ? "The rule starts firing again and may send notifications or emails." : "The rule stops firing. You can turn it back on.",
+                          confirmLabel: turningOn ? "Enable" : "Disable",
+                        });
+                        if (ok) updRuleMut({ id: r._id, fields: { enabled: turningOn } });
+                      }}>
                       {r.enabled === false ? "Enable" : "Disable"}
                     </button>
-                    <button style={{ ...btn(false, true), padding: "4px 10px", fontSize: 11.5 }} onClick={() => rmRuleMut({ id: r._id })}>
+                    <button style={{ ...btn(false, true), padding: "4px 10px", fontSize: 11.5 }} data-tip="Delete this rule permanently" onClick={async () => {
+                      const ok = await confirmDialog({ title: `Delete "${r.name || "this rule"}"?`, message: "The rule is permanently deleted. This cannot be undone.", confirmLabel: "Delete rule", tone: "danger" });
+                      if (ok) rmRuleMut({ id: r._id });
+                    }}>
                       Delete
                     </button>
                   </td>

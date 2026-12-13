@@ -75,6 +75,14 @@ function RouteForm({ msg, ventures, onDone }) {
 
   async function submit(e) {
     e.preventDefault();
+    const okRoute = await confirmDialog({
+      title: mode === "existing" ? "File this message under the initiative?" : `Create "${name.trim() || "a new initiative"}" from this message?`,
+      message: mode === "existing"
+        ? "The message and the selected files are attached to that initiative."
+        : "A new initiative is created in the portfolio and the selected files are filed with it.",
+      confirmLabel: mode === "existing" ? "File it" : "Create initiative",
+    });
+    if (!okRoute) return;
     setBusy(true);
     try {
       if (mode === "existing") {
@@ -211,6 +219,15 @@ function MessageDetail({ id, ventures, isEditor, onGone }) {
   }
 
   async function setStatus(status, label) {
+    const ok = await confirmDialog({
+      title: status === "archived" ? "Archive this message?" : status === "spam" ? "Mark this message as spam?" : "Move this message back to the queue?",
+      message: status === "archived" ? "It moves out of the inbox. You can find it under Archived and restore it."
+        : status === "spam" ? "It moves to Spam. You can mark it as not spam later."
+        : "It returns to the New queue.",
+      confirmLabel: status === "archived" ? "Archive" : status === "spam" ? "Mark as spam" : "Restore",
+      tone: status === "spam" ? "danger" : undefined,
+    });
+    if (!ok) return;
     try { await statusMut({ id: msg._id, status }); toastSuccess(label); }
     catch (e) { toastError("Could not update this", friendlyError(e)); }
   }
@@ -306,21 +323,21 @@ function MessageDetail({ id, ventures, isEditor, onGone }) {
         <>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
             {!msg.contactId && (
-              <button style={btn(true)} onClick={addContact}>Add sender to contacts</button>
+              <button style={btn(true)} data-tip="Save the sender as a contact in Contacts" onClick={addContact}>Add sender to contacts</button>
             )}
-            <button style={btn(false, false, !routing)} onClick={() => setRouting((r) => !r)}>
+            <button style={btn(false, false, !routing)} data-tip="File this message as a new or existing initiative" onClick={() => setRouting((r) => !r)}>
               {routing ? "Close routing" : "Route to initiative"}
             </button>
             {msg.status !== "archived" && (
-              <button style={btn(false, false, true)} onClick={() => setStatus("archived", "Archived")}>Archive</button>
+              <button style={btn(false, false, true)} data-tip="Move out of the inbox but keep it" onClick={() => setStatus("archived", "Archived")}>Archive</button>
             )}
             {msg.status !== "spam" && (
-              <button style={btn(false, false, true)} onClick={() => setStatus("spam", "Marked as spam")}>Spam</button>
+              <button style={btn(false, false, true)} data-tip="Hide this message as junk" onClick={() => setStatus("spam", "Marked as spam")}>Spam</button>
             )}
             {msg.status === "spam" && (
-              <button style={btn(false, false, true)} onClick={() => setStatus("new", "Restored to the queue")}>Not spam</button>
+              <button style={btn(false, false, true)} data-tip="Return this message to the queue" onClick={() => setStatus("new", "Restored to the queue")}>Not spam</button>
             )}
-            <button style={btn(false, false, true)} onClick={del}>Delete</button>
+            <button style={btn(false, false, true)} data-tip="Permanently delete this message" onClick={del}>Delete</button>
           </div>
 
           {routing && <RouteForm msg={msg} ventures={ventures} onDone={() => setRouting(false)} />}

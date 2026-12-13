@@ -239,7 +239,7 @@ export default function PackEditor({ id, onBack, canManage, canExport, backLabel
           )}
           {canManage && pack.status !== "final" && (
             <button type="button" style={btn()} onClick={doFinalize} disabled={!signedOff}
-              title={signedOff ? "" : "Needs approval before it can be marked final"}>
+              data-tip={signedOff ? "Lock this pack so it can no longer be edited." : "Needs approval before it can be marked final"}>
               <Icon name="verified" /> Mark final
             </button>
           )}

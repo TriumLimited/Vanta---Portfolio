@@ -17,6 +17,7 @@
 
 import React, { useState } from "react";
 import { btn } from "../../styles.js";
+import { confirmDialog } from "./DialogHost.jsx";
 
 // ── COMPONENT ──────────────────────────────────────────────────────────────────
 
@@ -35,6 +36,12 @@ export default function ImportButton({ tab, onImport, label }) {
    * then shows a brief item-count confirmation message.
    */
   const doImport = async () => {
+    const ok = await confirmDialog({
+      title: "Refresh from the Sheet?",
+      message: "Data is re-read from Google Sheets and replaces what is currently loaded. Direct edits since the last sync may be overwritten.",
+      confirmLabel: "Refresh",
+    });
+    if (!ok) return;
     setLoading(true);
     setStatus("");
     try {
@@ -65,6 +72,7 @@ export default function ImportButton({ tab, onImport, label }) {
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
       <button
         onClick={doImport}
+        data-tip="Reload this data from the linked Google Sheet"
         disabled={loading}
         style={{
           ...btn(false),

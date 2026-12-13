@@ -224,7 +224,7 @@ export default function CashflowLedger({ flows, fundId, currency, accounts = [],
                     {isEditor && (
                       <td style={{ ...td, textAlign: "right" }}>
                         <button style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12 }}
-                                onClick={() => remove(r)}>Delete</button>
+                                data-tip="Delete this cashflow entry" onClick={() => remove(r)}>Delete</button>
                       </td>
                     )}
                   </tr>

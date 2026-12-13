@@ -578,6 +578,14 @@ export default function TeamAccess() {
   async function addUser(e, sendInvite = true) {
     e?.preventDefault?.();
     if (!newEmail.trim()) return;
+    const okAdd = await confirmDialog({
+      title: sendInvite ? `Approve ${newEmail.trim()} and send an invite?` : `Approve ${newEmail.trim()} without an invite?`,
+      message: sendInvite
+        ? "They get access at the chosen role and an email with a password-setup link. You can remove access later."
+        : "They get access at the chosen role, but no email is sent. You can send the invite link later.",
+      confirmLabel: sendInvite ? "Approve & send" : "Approve",
+    });
+    if (!okAdd) return;
     setSaving(true);
     setErr("");
     setSuccess("");
@@ -604,6 +612,12 @@ export default function TeamAccess() {
   }
 
   async function sendInviteTo(u) {
+    const ok = await confirmDialog({
+      title: `Send invite to ${u.email}?`,
+      message: "They will receive an email with a password-setup link. You can send it again later.",
+      confirmLabel: "Send invite",
+    });
+    if (!ok) return;
     setErr("");
     try {
       await inviteMut({
@@ -683,6 +697,12 @@ export default function TeamAccess() {
   }
 
   async function resendInvite(inv) {
+    const ok = await confirmDialog({
+      title: `Resend invitation to ${inv.email}?`,
+      message: "A new email is sent with a fresh link and setup code. The previous link stops working.",
+      confirmLabel: "Resend",
+    });
+    if (!ok) return;
     try {
       await inviteMut({
         email: inv.email,
@@ -698,6 +718,12 @@ export default function TeamAccess() {
   }
 
   async function changeRole(email, newRoleVal) {
+    const ok = await confirmDialog({
+      title: `Change role for ${email}?`,
+      message: "Their access changes straight away to match the new role. You can change it back.",
+      confirmLabel: "Change role",
+    });
+    if (!ok) return;
     try {
       await setRoleMut({ email, ...roleSettings(newRoleVal) });
     } catch {
@@ -708,6 +734,14 @@ export default function TeamAccess() {
   async function togglePermission(user, permission) {
     const current = user.permissions ?? defaultPermissionsForRole(user.role, user.isAssessor);
     const next = new Set(current);
+    const ok = await confirmDialog({
+      title: `Change permissions for ${user.email}?`,
+      message: next.has(permission)
+        ? "This permission will be removed from them straight away. You can add it back."
+        : "This permission will be granted to them straight away. You can remove it later.",
+      confirmLabel: "Change permission",
+    });
+    if (!ok) return;
     if (next.has(permission)) next.delete(permission);
     else next.add(permission);
     setErr("");
@@ -719,6 +753,12 @@ export default function TeamAccess() {
   }
 
   async function syncMonday() {
+    const ok = await confirmDialog({
+      title: "Sync the Monday.com intake board?",
+      message: "Ideas found on the board that are not in Vanta yet will be created. Existing ones are skipped.",
+      confirmLabel: "Sync now",
+    });
+    if (!ok) return;
     setSyncingMonday(true);
     setErr("");
     setSuccess("");
@@ -936,6 +976,7 @@ export default function TeamAccess() {
                         <select
                           value={accessLevel(u.role, u.isAssessor)}
                           onChange={(e) => changeRole(u.email, e.target.value)}
+                          data-tip="Viewer reads; Admin edits; Assessor also scores; Super Admin manages team"
                           disabled={!isSuperAdmin}
                           style={{
                             fontSize: 12, padding: "5px 10px", height: 32,
@@ -953,7 +994,7 @@ export default function TeamAccess() {
                         {isSuperAdmin && (
                           <button
                             onClick={() => sendInviteTo(u)}
-                            title="Email this member their password-setup link"
+                            data-tip="Email this member their password-setup link"
                             style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12 }}
                           >
                             <span className="material-symbols-outlined" style={{ fontSize: 14, lineHeight: 1, verticalAlign: "-2px", marginRight: 5 }}>send</span>Send Invite
@@ -963,6 +1004,7 @@ export default function TeamAccess() {
                         <button
                           onClick={() => setPermissionsFor(permissionsFor === u.email ? null : u.email)}
                           disabled={!isSuperAdmin}
+                          data-tip="Choose exactly what this person can see and do"
                           style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12 }}
                         >
                           {permissionsFor === u.email ? "Hide Permissions" : "Permissions"}
@@ -971,6 +1013,7 @@ export default function TeamAccess() {
                         <button
                           onClick={() => removeUser(u.email)}
                           disabled={!isSuperAdmin}
+                          data-tip="Revoke this person's access to Vanta"
                           style={{ ...btn(false, true), padding: "5px 11px", fontSize: 12 }}
                         >
                           Remove
@@ -1310,7 +1353,7 @@ export default function TeamAccess() {
                 disabled={saving || !newEmail.trim()}
                 onClick={(e) => addUser(e, false)}
                 style={{ ...btn(false, false, true), padding: "9px 18px", fontSize: 13 }}
-                title="Grant access without sending an email — invite link can be sent manually later"
+                data-tip="Grant access without sending an email — invite link can be sent manually later"
               >
                 {saving ? "…" : "Approve Only"}
               </button>
@@ -1353,6 +1396,7 @@ export default function TeamAccess() {
                   const r = await clearHistoryMut();
                   setSuccess(`Cleared ${r.removed} invitation record${r.removed === 1 ? "" : "s"}.`);
                 }}
+                data-tip="Remove accepted, revoked and failed invite records"
                 style={{ ...btn(false, false, true), padding: "5px 12px", fontSize: 12 }}
               >
                 Clear History
@@ -1391,7 +1435,7 @@ export default function TeamAccess() {
                       {isSuperAdmin && isInviteUsable(inv) && (
                         <button
                           onClick={() => copyInviteLink(inv)}
-                          title="Copy the signup link to share manually"
+                          data-tip="Copy the signup link to share manually"
                           style={{ ...btn(false, false, true), padding: "4px 12px", fontSize: 11.5, color: "var(--accent)" }}
                         >
                           <span className="material-symbols-outlined" style={{ fontSize: 14, lineHeight: 1, verticalAlign: "-3px", marginRight: 4 }}>link</span>Copy Link
@@ -1401,7 +1445,7 @@ export default function TeamAccess() {
                       {isSuperAdmin && isInviteUsable(inv) && setupCodeFromToken(inv.token) && (
                         <button
                           onClick={() => copySetupCode(inv)}
-                          title="Copy the setup code for the Sign up tab — for when the invite email didn't arrive"
+                          data-tip="Copy the setup code for the Sign up tab — for when the invite email didn't arrive"
                           style={{ ...btn(false, false, true), padding: "4px 12px", fontSize: 11.5, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", letterSpacing: 0.5 }}
                         >
                           <span className="material-symbols-outlined" style={{ fontSize: 14, lineHeight: 1, verticalAlign: "-3px", marginRight: 4 }}>key</span>{setupCodeFromToken(inv.token)}
@@ -1411,7 +1455,7 @@ export default function TeamAccess() {
                       {isSuperAdmin && canResendInvite(inv) && (
                         <button
                           onClick={() => resendInvite(inv)}
-                          title={st.key === "expired" ? "Issue a fresh link and setup code, valid for 7 days" : "Send the invitation email again with a fresh link"}
+                          data-tip={st.key === "expired" ? "Issue a fresh link and setup code, valid for 7 days" : "Send the invitation email again with a fresh link"}
                           style={{ ...btn(st.key === "expired", false, st.key !== "expired"), padding: "4px 12px", fontSize: 11.5 }}
                         >
                           <span className="material-symbols-outlined" style={{ fontSize: 14, lineHeight: 1, verticalAlign: "-3px", marginRight: 4 }}>forward_to_inbox</span>Resend
@@ -1420,7 +1464,7 @@ export default function TeamAccess() {
 
                       {canManageInvites && (
                         <button
-                          title="Delete this record"
+                          data-tip="Delete this record"
                           onClick={async () => {
                             const ok = await confirmDialog({
                               title: "Delete invitation record?",
@@ -1524,6 +1568,7 @@ export default function TeamAccess() {
               </div>
               <button
                 onClick={() => purgeOrphan(o.email)}
+                data-tip="Permanently delete this leftover sign-in account"
                 style={{ ...btn(false, true), padding: "4px 10px", fontSize: 12, flexShrink: 0 }}
               >
                 Delete account

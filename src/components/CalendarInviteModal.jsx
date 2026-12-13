@@ -11,6 +11,7 @@ import { useAction } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { card, IS, lbl, btn } from "../styles.js";
 import { toastError, toastSuccess, friendlyError } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -48,6 +49,7 @@ export default function CalendarInviteModal({ contact, onClose }) {
     if (Number.isNaN(startAt)) { setErr("That date or time isn't valid."); return; }
     const endAt = startAt + Math.max(5, Number(duration) || 30) * 60000;
 
+    if (!(await confirmDialog({ title: "Send this calendar invite?", message: `An invite for "${subject.trim()}" is emailed to ${contact.primaryEmail} now. It cannot be recalled from here.`, confirmLabel: "Send invite" }))) return;
     setSending(true);
     try {
       const result = await sendInvite({
@@ -134,7 +136,7 @@ export default function CalendarInviteModal({ contact, onClose }) {
 
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 6 }}>
             <button type="button" style={btn(false)} onClick={onClose} disabled={sending}>Cancel</button>
-            <button type="button" style={btn(true)} onClick={handleSend} disabled={sending || !contact.primaryEmail}>
+            <button type="button" style={btn(true)} data-tip="Email this meeting invite to the contact so it lands in their calendar." onClick={handleSend} disabled={sending || !contact.primaryEmail}>
               {sending ? "Sending…" : "Send invite"}
             </button>
           </div>

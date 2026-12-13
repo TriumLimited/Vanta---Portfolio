@@ -76,7 +76,7 @@ export default function ReportingCalendar({ canConfigure = false }) {
           <span style={{ minWidth: 150, textAlign: "center", fontWeight: 600, fontSize: 15, color: "var(--text)" }}>{monthName(ym.y, ym.m)}</span>
           <button type="button" aria-label="Next month" onClick={() => shift(1)} style={{ background: "none", border: "none", borderLeft: "1px solid var(--cardBorder)", cursor: "pointer", color: "var(--text)", height: 34, width: 34, display: "grid", placeItems: "center" }}><Icon name="chevron_right" /></button>
         </div>
-        {!isCurrent && <Button onClick={() => { setYm({ y: today.year, m: today.month }); setSelKey(null); }}>Today</Button>}
+        {!isCurrent && <Button data-tip="Jump back to the current month." onClick={() => { setYm({ y: today.year, m: today.month }); setSelKey(null); }}>Today</Button>}
         <span style={{ flex: 1 }} />
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
           {events.map((e) => (
@@ -85,7 +85,7 @@ export default function ReportingCalendar({ canConfigure = false }) {
             </span>
           ))}
         </div>
-        {canConfigure && <Button kind="ghost" icon="tune" onClick={() => navigate("/reporting/settings?tab=calendar")} title="Change dates" aria-label="Change dates" />}
+        {canConfigure && <Button kind="ghost" icon="tune" onClick={() => navigate("/reporting/settings?tab=calendar")} data-tip="Open settings to change the reporting calendar dates." aria-label="Change dates" />}
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(260px, 300px)", gap: 16, alignItems: "start" }}>

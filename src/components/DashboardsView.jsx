@@ -11,6 +11,7 @@ import { roleHasPermission } from "../../convex/permissionCatalog";
 import { btn, card, cardSm, IS, lbl, statCard } from "../styles.js";
 import { Page, PageHead, Icon } from "./ui/Page.jsx";
 import { guard, toastSuccess } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 const WIDGET_ICONS = { chart: "bar_chart", table: "table_chart", kpi: "speed", text: "text_fields" };
 const WIDGET_TYPES = [
@@ -92,6 +93,13 @@ export default function DashboardsView({ portfolio = [], isMobile = false }) {
   };
 
   const handleDeleteDash = async (id) => {
+    const okDel = await confirmDialog({
+      title: `Delete ${(dashboards || []).find?.((d) => d._id === id)?.name ? `"${(dashboards || []).find((d) => d._id === id).name}"` : "this dashboard"}?`,
+      message: "The dashboard and all its widgets are deleted. This cannot be undone.",
+      confirmLabel: "Delete dashboard",
+      tone: "danger",
+    });
+    if (!okDel) return;
     setBusy(true);
     try {
       await guard(deleteDash({ id }));
@@ -309,7 +317,16 @@ function WidgetCard({ widget: w, colorIdx, canManage, deleteWidget }) {
           <strong style={{ fontSize: 13, color: "var(--text)" }}>{w.title}</strong>
         </div>
         {canManage && (
-          <button onClick={() => guard(deleteWidget({ id: w._id }))}
+          <button data-tip="Remove this widget from the dashboard"
+            onClick={async () => {
+              const ok = await confirmDialog({
+                title: `Remove "${w.title}"?`,
+                message: "This widget is removed from the dashboard. This cannot be undone.",
+                confirmLabel: "Remove widget",
+                tone: "danger",
+              });
+              if (ok) guard(deleteWidget({ id: w._id }));
+            }}
             style={{ ...btn(false, false, true), padding: "2px 6px", border: "none" }}>
             <span className="material-symbols-outlined" style={{ fontSize: 16 }}>close</span>
           </button>

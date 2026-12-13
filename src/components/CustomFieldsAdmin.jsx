@@ -18,6 +18,7 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { card, IS, lbl, btn } from "../styles.js";
 import { guard } from "../toast.js";
+import { confirmDialog } from "./ui/DialogHost.jsx";
 
 const ENTITIES = [
   { id: "contacts",      label: "Contacts",      hint: "People" },
@@ -225,14 +226,22 @@ export default function CustomFieldsAdmin({ isMobile }) {
                         </td>
                       )}
                       <td style={{ padding: "12px 24px", textAlign: "right", whiteSpace: "nowrap" }}>
-                        <button title="Move up" disabled={i === 0}
+                        <button data-tip="Move up" disabled={i === 0}
                           onClick={() => moveField({ id: d._id, direction: "up" })}
                           style={{ ...btn(false, false, true), padding: "4px 9px", fontSize: 12, marginLeft: 4, opacity: i === 0 ? 0.4 : 1 }}>↑</button>
-                        <button title="Move down" disabled={i === defs.length - 1}
+                        <button data-tip="Move down" disabled={i === defs.length - 1}
                           onClick={() => moveField({ id: d._id, direction: "down" })}
                           style={{ ...btn(false, false, true), padding: "4px 9px", fontSize: 12, marginLeft: 4, opacity: i === defs.length - 1 ? 0.4 : 1 }}>↓</button>
                         <button
-                          onClick={() => setActive({ id: d._id, active: off })}
+                          data-tip={off ? "Show this field on forms again" : "Hide this field; captured values are kept"}
+                          onClick={async () => {
+                            const ok = await confirmDialog({
+                              title: `${off ? "Enable" : "Disable"} "${d.label}"?`,
+                              message: off ? "The field appears on forms again with its saved values." : "The field is hidden from forms. Values already captured are kept.",
+                              confirmLabel: off ? "Enable" : "Disable",
+                            });
+                            if (ok) setActive({ id: d._id, active: off });
+                          }}
                           style={{ ...btn(false, false, true), padding: "4px 11px", fontSize: 12, marginLeft: 4 }}>
                           {off ? "Enable" : "Disable"}
                         </button>
@@ -241,6 +250,7 @@ export default function CustomFieldsAdmin({ isMobile }) {
                             if (!confirm(`Delete "${d.label}"? Values already captured become unreachable. Disabling keeps them.`)) return;
                             await removeField({ id: d._id });
                           }}
+                          data-tip="Delete this field; captured values become unreachable"
                           style={{ ...btn(false, false, true), padding: "4px 11px", fontSize: 12, marginLeft: 4, color: "var(--danger)" }}>
                           Delete
                         </button>

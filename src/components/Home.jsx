@@ -518,6 +518,7 @@ export default function Home({
             )}
             <button
               onClick={() => setShowSyncConfirm(true)}
+              data-tip="Replace portfolio data with the latest from Google Sheets"
               disabled={importingSheets}
               style={{
                 background: "transparent",

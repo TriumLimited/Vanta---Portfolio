@@ -44,7 +44,7 @@ export default function ReportsHub({ canManage = false, canExport = false }) {
         <Segmented options={REPORT_TABS} value={tab} onChange={(id) => set({ tab: id })} testId="report-tabs" ariaLabel="Report type" />
         <span style={{ flex: 1 }} />
         <PeriodStepper period={period} onChange={(p) => set({ period: p })} />
-        <Button icon="verified" onClick={() => navigate("/approvals")} title="Approval Center">
+        <Button icon="verified" onClick={() => navigate("/approvals")} data-tip="Open the Approval Center to see items waiting for sign-off.">
           Approvals
           {waiting > 0 && <span style={{ minWidth: 18, height: 18, borderRadius: 99, background: "var(--warningBg)", color: "var(--warning)", fontSize: 11, fontWeight: 700, display: "inline-grid", placeItems: "center", padding: "0 5px" }}>{waiting}</span>}
         </Button>
