@@ -5,7 +5,7 @@ import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
 import { Analytics } from "@vercel/analytics/react";
 import App from "./App";
-import Landing from "./Landing";
+import Landing, { SIGN_IN_PAUSED } from "./Landing";
 import ViewBoundary from "./components/ui/ViewBoundary.jsx";
 
 const CONVEX_URL = import.meta.env.VITE_CONVEX_URL;
@@ -29,6 +29,8 @@ if (!CONVEX_URL) {
 
   function AuthGate() {
     const { isLoading, isAuthenticated } = useConvexAuth();
+    // During the upgrade the backend is unreachable, so never wait on it: show the notice straight away.
+    if (SIGN_IN_PAUSED) return <Landing />;
     if (isLoading) return (
       <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#FFFFFF",fontFamily:"'Lato',sans-serif"}}>
         <div style={{textAlign:"center"}}>

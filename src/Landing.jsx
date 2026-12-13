@@ -42,6 +42,19 @@ const FAINT = "#94A3B8";
 const LINE  = "#E2E8F0";
 const FOCUS_RING = "0 0 0 3px rgba(255,106,19,0.18)";
 
+/**
+ * Sign-in and sign-up are switched off while the system upgrade is under way.
+ *
+ * With the backend unavailable, Convex Auth can answer a perfectly good
+ * password with "Incorrect email or password", so rather than let people
+ * think their password is wrong, the form is not shown at all. This also
+ * blocks sign-up, invitation links and password reset, since they all start
+ * from this screen.
+ *
+ * To turn sign-in back on, set this to false and redeploy.
+ */
+export const SIGN_IN_PAUSED = true;
+
 // Invitation parameters arrive via the emailed link: /?invite=TOKEN&email=…
 // Read once at module evaluation so a re-render never loses them.
 const INVITE_PARAMS = (() => {
@@ -248,6 +261,25 @@ export default function Landing() {
   const errorBox = errMsg && (
     <div role="alert" style={{ background:"#FEF2F2", border:"1px solid #FECACA", borderRadius:8, padding:"10px 12px", marginTop:14 }}>
       <span style={{ color:"#B91C1C", fontSize:13, lineHeight:1.5 }}>{errMsg}</span>
+    </div>
+  );
+
+  const pausedNotice = (
+    <div role="alert" style={{ width:"100%", maxWidth:440, background:"#FFFFFF", border:`1px solid ${OR[200]}`, borderRadius:14, padding:"32px 28px", boxShadow:"0 10px 30px -18px rgba(15,23,42,0.25)", textAlign:"center" }}>
+      <div style={{ width:48, height:48, borderRadius:"50%", background:OR[100], color:OR[700], display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 16px" }}>
+        <span className="material-symbols-outlined" style={{ fontSize:26 }}>build_circle</span>
+      </div>
+      <h1 style={{ fontSize:21, fontWeight:700, color:INK, margin:"0 0 10px" }}>We're upgrading our system</h1>
+      <p style={{ fontSize:14, lineHeight:1.65, color:BODY, margin:"0 0 12px" }}>
+        Vanta is going through a system upgrade, and for now <strong>no one can log in or sign up</strong>.
+      </p>
+      <p style={{ fontSize:14, lineHeight:1.65, color:BODY, margin:"0 0 12px" }}>
+        We are truly sorry for the disruption and for any inconvenience this causes you and your work. We know it is not what you were hoping to see today, and we are working to bring everything back as quickly as we can.
+      </p>
+      <p style={{ fontSize:14, lineHeight:1.65, color:BODY, margin:"0 0 12px" }}>
+        <strong>Your account and password are safe and have not changed.</strong> Please don't try to reset your password. Everything will work as before once the upgrade is complete.
+      </p>
+      <p style={{ fontSize:13, color:MUTED, margin:"16px 0 0" }}>Thank you for your patience and understanding.</p>
     </div>
   );
 
@@ -598,7 +630,7 @@ export default function Landing() {
 
       <section style={{ minHeight:0, overflowY:"auto", display:"flex", flexDirection:"column", padding: isMobile ? "28px 18px" : "40px 48px" }}>
         <div style={{ margin:"auto", width:"100%", display:"flex", flexDirection:"column", alignItems:"center" }}>
-          {isMobile ? (
+          {SIGN_IN_PAUSED ? pausedNotice : isMobile ? (
             /* Mobile: Standard Metrics' white card on a light grey page */
             <div style={{ width:"100%", maxWidth:420, background:"#FFFFFF", border:`1px solid ${LINE}`, borderRadius:14, padding:"28px 22px", boxShadow:"0 10px 30px -18px rgba(15,23,42,0.25)" }}>
               {form}
